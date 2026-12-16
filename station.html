@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>駅 ─ 17期線</title>
+    <meta name="claude:search" content="新卒同期12人を紹介する、架空の環状線「17期線」のサイト。3Dの小さな島で電車を走らせ、駅に止まると駅名標が出てスタンプがたまる。駅を降りると、1人1色のポップな紹介ページが開く。手描き風の3Dジオラマとイラストの、鉄道すごろくのような見た目。" />
+    <meta name="theme-color" content="#FFB547" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="station">
+    <!-- 上のナビ（MANA のような白いピル） -->
+    <header class="nav">
+      <a class="nav__logo" href="./" id="backToMap" aria-label="17期線 トップ">
+        <span class="line-mark" style="--size: 34px" aria-hidden="true"><span class="line-mark__code">17</span></span>
+        <span>17期線</span>
+      </a>
+      <nav class="nav__right" aria-label="メニュー">
+        <ol class="route" id="route" aria-label="駅の一覧"></ol>
+        <a class="nav__pill" href="./" id="ride">電車に戻る</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- 1画面目：その人の色＋手描きイラスト＋写真 -->
+      <section class="hero" id="hero">
+        <div class="hero__doodles" id="doodles" aria-hidden="true"></div>
+        <div class="hero__center" id="heroCenter">
+          <div class="photo" id="photo">
+            <div class="photo__img" data-f="photo"></div>
+            <span class="photo__sticker" data-f="sticker"></span>
+          </div>
+        </div>
+        <p class="hero__scroll" aria-hidden="true">scroll</p>
+      </section>
+
+      <!-- 2画面目：ひとこと -->
+      <section class="intro" id="intro">
+        <p class="intro__role" data-f="role"></p>
+        <h1 class="intro__name"><span data-f="name"></span><span class="intro__eki">駅</span></h1>
+        <p class="intro__roman" data-f="roman"></p>
+        <p class="intro__catch" data-f="catch"></p>
+        <p class="intro__text" data-f="intro"></p>
+      </section>
+
+      <!-- 3画面目：カード -->
+      <section class="facts" aria-label="プロフィール">
+        <ul class="facts__list" id="facts"></ul>
+      </section>
+
+      <!-- 終点：となりの駅へ -->
+      <section class="next" aria-label="となりの駅">
+        <p class="next__label">つぎの駅へ</p>
+        <div class="next__row">
+          <button class="next__btn next__btn--prev" id="footPrev" type="button"></button>
+          <button class="next__btn next__btn--next" id="footNext" type="button"></button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 下に固定：← 駅名 → -->
+    <div class="dock" role="group" aria-label="駅の切り替え">
+      <button class="dock__arrow" id="prev" type="button" aria-label="ひとつ前の駅へ">←</button>
+      <p class="dock__name" id="dockName" aria-live="polite"></p>
+      <button class="dock__arrow" id="next" type="button" aria-label="つぎの駅へ">→</button>
+    </div>
+
+    <div class="grain" aria-hidden="true"></div>
+    <script type="module" src="./src/station/main.js"></script>
+  </body>
+</html>

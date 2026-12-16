@@ -1,0 +1,394 @@
+/* ─────────────────────────────────────────────
+   3Dの世界（index.html）の画面まわり
+   ───────────────────────────────────────────── */
+
+body.world {
+  overflow: hidden;
+  background: var(--sky);
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+}
+
+/* ── 乗車前の画面 ── */
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse 42% 30% at 50% 50%, rgba(246, 236, 220, 0.82), rgba(246, 236, 220, 0) 100%);
+  transition: opacity 0.7s var(--ease-out), visibility 0.7s;
+}
+
+.gate.is-gone {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.gate__inner {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.gate__mark {
+  --size: 76px;
+  margin-bottom: 14px;
+  animation: bob 3.2s ease-in-out infinite;
+}
+
+.gate__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(64px, 12vw, 148px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.gate__sub {
+  margin: 14px 0 30px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.gate__en {
+  margin-right: 10px;
+  font-family: var(--font-num);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--line);
+}
+
+.gate__go {
+  --pill-h: 54px;
+  padding: 0 30px;
+  font-size: 16px;
+}
+
+/* ── 走行中のHUD ── */
+.hud {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out) 0.3s;
+}
+
+body.is-riding .hud {
+  opacity: 1;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+.hud--top {
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+}
+
+.hud__logo {
+  padding-left: 7px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 16px;
+}
+
+.hud__count {
+  margin: 0;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.hud__count b {
+  margin: 0 3px;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--line);
+}
+
+.hud__stamps {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  height: var(--pill-h);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.hud__stamps b {
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.hud__dots {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hud__dots li {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  transition: background-color 0.3s, transform 0.4s var(--ease-spring);
+}
+
+.hud__dots li.is-on {
+  background: var(--c);
+  transform: scale(1.15);
+}
+
+.hud--bottom {
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 20px 20px;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+}
+
+.controls {
+  align-items: center;
+}
+
+.controls .pill {
+  --pill-h: 48px;
+  justify-content: center;
+}
+
+.controls__arrow {
+  width: 48px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.controls__auto {
+  margin-left: 6px;
+  min-width: 104px;
+}
+
+/* 速度のノッチ：押すたびに1段ずつ */
+.notch {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 10px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--paper);
+}
+
+.notch__cells {
+  display: flex;
+  gap: 4px;
+}
+
+.notch__cells button {
+  width: 30px;
+  height: 26px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: transparent;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1;
+  transition: background-color 0.2s, transform 0.3s var(--ease-spring);
+}
+
+.notch__cells button[data-n='0'] {
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+
+.notch__cells button:hover {
+  transform: translateY(-2px);
+}
+
+/* 今のノッチより手前も塗って、メーターのように見せる */
+.notch__cells button.is-on {
+  background: var(--line);
+  transform: translateY(-2px);
+}
+
+.notch[data-auto='true'] .notch__cells button {
+  opacity: 0.35;
+}
+
+.notch__label {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.controls__auto[aria-pressed='true'] {
+  animation: blink 1.6s steps(2, jump-none) infinite;
+  background: var(--line);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.hud__hint {
+  margin: 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(246, 236, 220, 0.85);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+
+/* ── 駅名標カード ── */
+.signboard {
+  position: fixed;
+  left: 22px;
+  bottom: 96px;
+  z-index: 12;
+  width: min(340px, calc(100vw - 44px));
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--paper);
+  overflow: hidden;
+  box-shadow: 6px 6px 0 var(--ink);
+  transform-origin: 0 100%;
+  animation: sign-in 0.5s var(--ease-spring);
+}
+
+.signboard[hidden] {
+  display: none;
+}
+
+.signboard__main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 18px 14px;
+}
+
+.signboard__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.signboard__roman {
+  margin: 4px 0 0;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+}
+
+.signboard__band {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 14px;
+  background: var(--c, var(--line));
+  color: var(--c-ink, var(--ink));
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.signboard__stamp {
+  margin: 12px 18px 0;
+  min-height: 1.4em;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.signboard__go {
+  margin: 10px 18px 18px;
+}
+
+@keyframes sign-in {
+  from {
+    transform: translateY(16px) rotate(-3deg) scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-6px) rotate(-4deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .hud__count {
+    display: none;
+  }
+  .hud__dots {
+    display: none;
+  }
+  .signboard {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: 150px;
+  }
+  .controls {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+  }
+  .controls__auto {
+    order: -1;
+    flex-basis: 100%;
+    margin-left: 0;
+    --pill-h: 40px !important;
+  }
+  .signboard__main {
+    padding: 12px 14px 8px;
+  }
+  .signboard__name {
+    font-size: 24px;
+  }
+  .signboard__stamp {
+    display: none;
+  }
+  .signboard__go {
+    margin: 10px 14px 12px;
+  }
+  .hud__hint {
+    display: none;
+  }
+}
+
+@keyframes blink {
+  50% {
+    filter: brightness(1.08);
+  }
+}

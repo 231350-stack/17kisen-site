@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>17期線 ─ GMOペパボ 17期</title>
+    <meta name="claude:search" content="新卒同期12人を紹介する、架空の環状線「17期線」のサイト。3Dの小さな島で電車を走らせ、駅に止まると駅名標が出てスタンプがたまる。駅を降りると、1人1色のポップな紹介ページが開く。手描き風の3Dジオラマとイラストの、鉄道すごろくのような見た目。" />
+    <meta name="description" content="12人が1駅ずつ持つ、GMOペパボ17期の路線。2027年4月1日開業。" />
+    <meta name="theme-color" content="#FFE7CC" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="world">
+    <canvas id="scene" aria-label="17期線の3Dの世界。電車が環状線を走っている"></canvas>
+
+    <!-- 乗車前の画面 -->
+    <section class="gate" id="gate">
+      <div class="gate__inner">
+        <span class="line-mark gate__mark" aria-hidden="true"><span class="line-mark__code">17</span></span>
+        <h1 class="gate__title">17期線</h1>
+        <p class="gate__sub"><span class="gate__en">17KI LINE</span> 12人が1駅ずつ持つ環状線</p>
+        <button class="pill pill--solid gate__go" id="board" type="button">乗車する <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- 走行中の画面 -->
+    <header class="hud hud--top">
+      <a class="hud__logo pill pill--paper" href="./" aria-label="17期線 トップ">
+        <span class="line-mark" style="--size: 28px" aria-hidden="true"><span class="line-mark__code">17</span></span>
+        17期線
+      </a>
+      <p class="hud__count">開業まであと<b id="days">—</b>日</p>
+      <div class="hud__stamps" aria-live="polite">
+        <span class="hud__stamps-label">駅スタンプ <b id="stampCount">0</b>/12</span>
+        <ol class="hud__dots" id="stampDots"></ol>
+      </div>
+    </header>
+
+    <!-- 停車したら出る駅名標 -->
+    <aside class="signboard" id="signboard" aria-live="polite" hidden>
+      <div class="signboard__main">
+        <span class="line-mark signboard__mark" style="--size: 46px" aria-hidden="true">
+          <span class="line-mark__code">17</span><span class="line-mark__no" id="sbNo">01</span>
+        </span>
+        <div>
+          <p class="signboard__name" id="sbName">ゆうせい駅</p>
+          <p class="signboard__roman" id="sbRoman">YUSEI</p>
+        </div>
+      </div>
+      <div class="signboard__band">
+        <span id="sbPrev">← 17-12</span>
+        <span id="sbNext">17-02 →</span>
+      </div>
+      <p class="signboard__stamp" id="sbStamp"></p>
+      <a class="pill pill--solid signboard__go" id="sbGo" href="#">この駅で降りる <span aria-hidden="true">→</span></a>
+    </aside>
+
+    <footer class="hud hud--bottom">
+      <div class="controls" role="group" aria-label="運転">
+        <button class="pill pill--paper controls__arrow" id="btnBack" type="button" aria-label="遅く（←キー）">◀</button>
+        <div class="notch" id="notch">
+          <div class="notch__cells" role="radiogroup" aria-label="速度">
+            <button type="button" data-n="-1" aria-label="バック">R</button>
+            <button type="button" data-n="0" aria-label="次の駅で停車">停</button>
+            <button type="button" data-n="1" aria-label="ゆっくり">1</button>
+            <button type="button" data-n="2" aria-label="ふつう">2</button>
+            <button type="button" data-n="3" aria-label="はやい">3</button>
+          </div>
+          <p class="notch__label" id="notchLabel" aria-live="polite">次の駅で停車</p>
+        </div>
+        <button class="pill pill--paper controls__arrow" id="btnFwd" type="button" aria-label="速く（→キー）">▶</button>
+        <button class="pill pill--solid controls__auto" id="btnAuto" type="button" aria-pressed="false">自動運転</button>
+      </div>
+      <p class="hud__hint">→ 速く　← 遅く　スペース 次の駅で停車　駅名標をクリックで下車</p>
+    </footer>
+
+    <div class="grain" aria-hidden="true"></div>
+    <script type="module" src="./src/world/main.js"></script>
+  </body>
+</html>

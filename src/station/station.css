@@ -1,0 +1,582 @@
+/* ─────────────────────────────────────────────
+   メンバーページ（station.html）
+   参考：MANA（en.manayerbamate.com）
+   - 1画面目：その人の色ベタ＋まわりに手描きイラスト＋中央に写真
+   - 下に固定の「← 駅名 →」
+   - スクロールすると、生成り色の面が山なりに上がってきて紹介へ
+   ───────────────────────────────────────────── */
+
+body.station {
+  --c: #ffb547; /* その人の色（JSで切り替え） */
+  --c-ink: #2a1f14; /* その色の上の文字色 */
+  --c-deep: color-mix(in srgb, var(--c) 62%, var(--ink));
+  min-height: 100%;
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* ── 上のナビ ── */
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  pointer-events: none;
+}
+
+.nav > * {
+  pointer-events: auto;
+}
+
+.nav__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  text-decoration: none;
+  color: var(--c-ink);
+  transition: color 0.5s;
+}
+
+.nav__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav__pill,
+.route {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  border-radius: 999px;
+  background: #fffaf1;
+  color: var(--ink);
+  box-shadow: 0 0 0 2px rgba(46, 40, 56, 0.12);
+}
+
+.nav__pill {
+  padding: 0 18px;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  transition: transform 0.3s var(--ease-spring);
+}
+
+.nav__pill:hover {
+  transform: translateY(-2px) rotate(-2deg);
+}
+
+/* 12駅のミニ路線図 */
+.route {
+  position: relative;
+  margin: 0;
+  padding: 0 10px;
+  list-style: none;
+}
+
+.route::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 50%;
+  height: 3px;
+  translate: 0 -50%;
+  background: var(--line);
+}
+
+.route li {
+  position: relative;
+}
+
+.route a {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 42px;
+}
+
+.route a::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  transition: transform 0.35s var(--ease-spring);
+}
+
+.route a:hover::before {
+  transform: scale(1.35);
+}
+
+.route a[aria-current='page']::before {
+  width: 13px;
+  height: 13px;
+  background: var(--dot);
+}
+
+/* ── 1画面目 ── */
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  background: var(--c);
+  transition: background-color 0.7s var(--ease-out);
+}
+
+.hero__doodles {
+  position: absolute;
+  inset: 0;
+}
+
+.doodle {
+  --size: clamp(90px, 17vw, 260px);
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(var(--size) * var(--s));
+  height: calc(var(--size) * var(--s));
+  translate: calc(-50% + var(--sx, 0px)) calc(-50% + var(--sy, 0px));
+  rotate: var(--r);
+  animation:
+    pop 0.7s var(--ease-spring) var(--delay) both,
+    drift var(--float) ease-in-out calc(var(--delay) + 0.7s) infinite alternate;
+  will-change: transform, translate;
+}
+
+@keyframes pop {
+  from {
+    scale: 0;
+    rotate: calc(var(--r) - 40deg);
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}
+
+.hero__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 40px;
+  translate: 0 var(--cy, 0px);
+}
+
+/* 写真：MANA の缶のように、中央にふわっと浮かぶ */
+.photo {
+  position: relative;
+  width: min(30vw, 44vh, 360px);
+  aspect-ratio: 3 / 4;
+  rotate: -3deg;
+  animation: bob 4.5s ease-in-out infinite;
+  transition:
+    translate 0.5s var(--ease-out),
+    opacity 0.35s,
+    rotate 0.5s var(--ease-out);
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-12px) rotate(1.5deg);
+  }
+}
+
+.photo__img {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background-color: color-mix(in srgb, var(--c) 70%, #fff);
+  background-size: cover;
+  background-position: center;
+  box-shadow: 10px 12px 0 rgba(46, 40, 56, 0.9);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.photo__img.is-empty {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 14px,
+    rgba(255, 255, 255, 0.25) 14px 16px
+  );
+}
+
+.photo__img .initial {
+  font-family: var(--font-display);
+  font-size: min(15vw, 22vh, 190px);
+  line-height: 1;
+  color: var(--c-ink);
+}
+
+.photo__img .note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--c-ink);
+  opacity: 0.7;
+}
+
+/* 丸いステッカー（駅番号） */
+.photo__sticker {
+  position: absolute;
+  right: -34px;
+  top: -30px;
+  width: 104px;
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  rotate: 12deg;
+  font-family: var(--font-num);
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: inset 0 0 0 7px var(--line), inset 0 0 0 10px var(--ink);
+}
+
+.photo__sticker small {
+  font-size: 15px;
+}
+
+.photo__sticker b {
+  font-size: 32px;
+}
+
+.is-leaving .photo {
+  translate: calc(var(--dir, 1) * -70vw) 0;
+  rotate: calc(var(--dir, 1) * -25deg);
+}
+
+.is-entering .photo {
+  translate: calc(var(--dir, 1) * 70vw) 0;
+  rotate: calc(var(--dir, 1) * 25deg);
+  transition: none;
+}
+
+.is-leaving .doodle {
+  scale: 0;
+  transition: scale 0.3s ease-in;
+}
+
+.hero__scroll {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  margin: 0;
+  translate: -50% 0;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--c-ink);
+  opacity: 0.6;
+  animation: nudge 2s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  50% {
+    translate: -50% 6px;
+  }
+}
+
+/* ── 2画面目：生成りの面が山なりに上がってくる ── */
+.intro {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 120px 24px 110px;
+  margin-top: -70px;
+  background: var(--paper);
+  border-radius: 50% 50% 0 0 / 70px 70px 0 0;
+}
+
+.intro__role {
+  margin: 0 0 18px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--c);
+  color: var(--c-ink);
+  font-weight: 700;
+  font-size: 14px;
+  rotate: -3deg;
+}
+
+.intro__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(56px, 10vw, 150px);
+  line-height: 1;
+  rotate: -3deg;
+  word-break: keep-all;
+}
+
+.intro__eki {
+  font-size: 0.5em;
+  margin-left: 0.05em;
+}
+
+.intro__roman {
+  margin: 14px 0 0;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.4em;
+  color: var(--c-deep);
+}
+
+.intro__catch {
+  max-width: 18em;
+  margin: 48px 0 16px;
+  font-weight: 700;
+  font-size: clamp(22px, 2.6vw, 34px);
+  line-height: 1.45;
+  rotate: 2deg;
+}
+
+.intro__text {
+  max-width: 30em;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 2;
+}
+
+/* ── 3画面目：傾いたカード（MANA の特徴カード） ── */
+.facts {
+  padding: 10px 0 120px;
+  overflow-x: clip;
+}
+
+.facts__list {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin: 0 auto;
+  padding: 0 24px;
+  max-width: 1200px;
+  list-style: none;
+}
+
+.fact {
+  width: min(260px, 80vw);
+  border-radius: 22px;
+  background: #fffaf1;
+  border: 3px solid var(--ink);
+  overflow: hidden;
+  rotate: var(--tilt);
+  box-shadow: 6px 8px 0 var(--ink);
+  transition: rotate 0.4s var(--ease-spring), translate 0.4s var(--ease-spring);
+}
+
+.fact:hover {
+  rotate: 0deg;
+  translate: 0 -6px;
+}
+
+.fact__head {
+  padding: 14px 18px;
+  background: var(--c);
+  color: var(--c-ink);
+  border-bottom: 3px solid var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: center;
+}
+
+.fact__body {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px 20px 24px;
+  text-align: center;
+}
+
+.fact__body svg {
+  width: 92px;
+  height: 92px;
+}
+
+.fact__body p {
+  margin: 0;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.fact__tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fact__tags li {
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* ── 終点 ── */
+.next {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 60px 24px 150px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 50% 50% 0 0 / 60px 60px 0 0;
+}
+
+.next__label {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 44px);
+}
+
+.next__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.next__btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px 14px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--sc);
+  color: var(--sc-ink);
+  font-weight: 700;
+  font-size: 16px;
+  transition: transform 0.3s var(--ease-spring);
+}
+
+.next__btn:hover {
+  transform: translateY(-3px) rotate(-2deg);
+}
+
+.next__btn .line-mark {
+  --size: 44px;
+}
+
+/* ── 下に固定：← 駅名 → ── */
+.dock {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  translate: -50% 0;
+}
+
+.dock__arrow {
+  width: 46px;
+  height: 46px;
+  border: none;
+  border-radius: 50%;
+  background: #fffaf1;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: 0 2px 0 rgba(46, 40, 56, 0.15);
+  transition: transform 0.3s var(--ease-spring);
+}
+
+.dock__arrow:hover {
+  transform: scale(1.08);
+}
+
+.dock__name {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 24px 0 8px;
+  border-radius: 999px;
+  background: var(--c-deep);
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+  transition: background-color 0.6s;
+}
+
+.dock__name .line-mark {
+  --size: 36px;
+}
+
+/* ── スマホ ── */
+@media (max-width: 760px) {
+  .nav {
+    padding: 12px 14px;
+  }
+  .route {
+    display: none;
+  }
+  .nav__logo span:last-child {
+    font-size: 18px;
+  }
+  .photo {
+    width: min(62vw, 46vh);
+  }
+  .photo__sticker {
+    width: 78px;
+    right: -18px;
+    top: -22px;
+  }
+  .photo__sticker b {
+    font-size: 24px;
+  }
+  .doodle {
+    --size: 30vw;
+  }
+  .dock {
+    bottom: 14px;
+    gap: 8px;
+  }
+  .dock__name {
+    font-size: 14px;
+    padding-right: 16px;
+  }
+  .hero__scroll {
+    display: none;
+  }
+}
