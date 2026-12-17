@@ -116,9 +116,17 @@ a {
   letter-spacing: -0.02em;
 }
 
+/* 駅番号と一緒に表示するときは「17」を小さくして番号を主役に */
+.line-mark:has(.line-mark__no) .line-mark__code {
+  font-size: calc(var(--size) * 0.25);
+}
+
 .line-mark__no {
   display: block;
-  font-size: calc(var(--size) * 0.3);
+  font-size: calc(var(--size) * 0.34);
+  border-top: calc(var(--size) * 0.013) solid currentColor;
+  padding-top: calc(var(--size) * 0.03);
+  margin-top: calc(var(--size) * 0.02);
 }
 
 .visually-hidden {

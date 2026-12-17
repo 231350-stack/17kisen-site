@@ -51,30 +51,6 @@ MEMBERS.forEach((m, i) => {
   route.append(li);
 });
 
-// ── 背景の手描きの線路 ──
-function drawRails() {
-  const holder = $('rails');
-  const w = document.documentElement.clientWidth;
-  const h = Math.max(document.documentElement.scrollHeight, innerHeight);
-  holder.style.height = `${h}px`;
-  holder.innerHTML = '';
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.setAttribute('preserveAspectRatio', 'none');
-  const rc = rough.svg(svg);
-  const band = (d, cls, width, seed) => {
-    const g = rc.path(d, { stroke: 'currentColor', strokeWidth: width, roughness: 0.7, bowing: 0.6, seed });
-    g.setAttribute('class', cls);
-    svg.append(g);
-  };
-  const y = (r) => r * h;
-  band(`M ${-80} ${y(0.16)} C ${w * 0.3} ${y(0.02)}, ${w * 0.55} ${y(0.42)}, ${w + 80} ${y(0.24)}`, 'r-paper', 38, 3);
-  band(`M ${-60} ${y(0.62)} C ${w * 0.25} ${y(0.45)}, ${w * 0.7} ${y(0.82)}, ${w + 60} ${y(0.56)}`, 'r-deep', 30, 7);
-  band(`M ${w * 0.78} ${-40} C ${w * 0.6} ${y(0.3)}, ${w * 1.05} ${y(0.55)}, ${w * 0.82} ${h + 40}`, 'r-line', 12, 11);
-  band(`M ${-40} ${y(0.92)} C ${w * 0.35} ${y(0.8)}, ${w * 0.6} ${y(1.02)}, ${w + 40} ${y(0.86)}`, 'r-paper', 24, 13);
-  holder.append(svg);
-}
-
 // ── 駅スタンプ（手描きのはんこ） ──
 function stampSvg(m) {
   const svg = document.createElementNS(SVG_NS, 'svg');
@@ -321,10 +297,3 @@ addEventListener('touchend', (e) => {
 });
 
 render();
-drawRails();
-let rt;
-addEventListener('resize', () => {
-  clearTimeout(rt);
-  rt = setTimeout(drawRails, 200);
-});
-document.fonts?.ready.then(drawRails);
