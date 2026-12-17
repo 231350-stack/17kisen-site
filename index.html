@@ -27,56 +27,51 @@
       </div>
     </section>
 
-    <!-- 走行中の画面 -->
+    <!-- 走行中の画面：文字はできるだけ置かない -->
     <header class="hud hud--top">
-      <a class="hud__logo pill pill--paper" href="./" aria-label="17期線 トップ">
-        <span class="line-mark" style="--size: 28px" aria-hidden="true"><span class="line-mark__code">17</span></span>
-        17期線
+      <a class="hud__logo" href="./" aria-label="17期線 トップ">
+        <span class="line-mark" style="--size: 46px" aria-hidden="true"><span class="line-mark__code">17</span></span>
       </a>
-      <p class="hud__count">開業まであと<b id="days">—</b>日</p>
-      <div class="hud__stamps" aria-live="polite">
-        <span class="hud__stamps-label">駅スタンプ <b id="stampCount">0</b>/12</span>
-        <ol class="hud__dots" id="stampDots"></ol>
-      </div>
+      <ol class="hud__dots" id="stampDots" aria-label="駅スタンプ"></ol>
     </header>
 
-    <!-- 停車したら出る駅名標 -->
-    <aside class="signboard" id="signboard" aria-live="polite" hidden>
-      <div class="signboard__main">
-        <span class="line-mark signboard__mark" style="--size: 46px" aria-hidden="true">
-          <span class="line-mark__code">17</span><span class="line-mark__no" id="sbNo">01</span>
-        </span>
-        <div>
-          <p class="signboard__name" id="sbName">ゆうせい駅</p>
-          <p class="signboard__roman" id="sbRoman">YUSEI</p>
-        </div>
-      </div>
-      <div class="signboard__band">
-        <span id="sbPrev">← 17-12</span>
-        <span id="sbNext">17-02 →</span>
-      </div>
-      <p class="signboard__stamp" id="sbStamp"></p>
-      <a class="pill pill--solid signboard__go" id="sbGo" href="#">この駅で降りる <span aria-hidden="true">→</span></a>
-    </aside>
+    <!-- 停車したら出る：駅名と「降りる」だけ -->
+    <a class="arrive" id="arrive" href="#" hidden>
+      <span class="line-mark arrive__mark" style="--size: 44px" aria-hidden="true">
+        <span class="line-mark__code">17</span><span class="line-mark__no" id="arNo">01</span>
+      </span>
+      <span class="arrive__name" id="arName">ゆうせい駅</span>
+      <span class="arrive__badge" id="arBadge" hidden>あなたの最寄駅</span>
+      <span class="arrive__go">降りる <span aria-hidden="true">→</span></span>
+    </a>
 
     <footer class="hud hud--bottom">
       <div class="controls" role="group" aria-label="運転">
-        <button class="pill pill--paper controls__arrow" id="btnBack" type="button" aria-label="遅く（←キー）">◀</button>
-        <div class="notch" id="notch">
-          <div class="notch__cells" role="radiogroup" aria-label="速度">
-            <button type="button" data-n="-1" aria-label="バック">R</button>
-            <button type="button" data-n="0" aria-label="次の駅で停車">停</button>
-            <button type="button" data-n="1" aria-label="ゆっくり">1</button>
-            <button type="button" data-n="2" aria-label="ふつう">2</button>
-            <button type="button" data-n="3" aria-label="はやい">3</button>
-          </div>
-          <p class="notch__label" id="notchLabel" aria-live="polite">次の駅で停車</p>
-        </div>
-        <button class="pill pill--paper controls__arrow" id="btnFwd" type="button" aria-label="速く（→キー）">▶</button>
-        <button class="pill pill--solid controls__auto" id="btnAuto" type="button" aria-pressed="false">自動運転</button>
+        <button class="controls__arrow" id="btnPrev" type="button" aria-label="前の駅へ（←キー）" title="前の駅へ">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
+        </button>
+        <button class="controls__find" id="btnFind" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+          最寄駅をさがす
+        </button>
+        <button class="controls__arrow" id="btnNext" type="button" aria-label="次の駅へ（→キー）" title="次の駅へ">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
       </div>
-      <p class="hud__hint">→ 速く　← 遅く　スペース 次の駅で停車　駅名標をクリックで下車</p>
     </footer>
+
+    <!-- 最寄駅診断 -->
+    <dialog class="quiz" id="quiz" aria-labelledby="quizTitle">
+      <div class="quiz__ticket">
+        <button class="quiz__close" id="quizClose" type="button" aria-label="閉じる">×</button>
+        <ol class="quiz__progress" id="quizProgress" aria-hidden="true"></ol>
+        <div class="quiz__body" id="quizBody">
+          <p class="quiz__kicker" id="quizKicker"></p>
+          <h2 class="quiz__q" id="quizTitle"></h2>
+          <div class="quiz__options" id="quizOptions"></div>
+        </div>
+      </div>
+    </dialog>
 
     <div class="grain" aria-hidden="true"></div>
     <script type="module" src="./src/world/main.js"></script>

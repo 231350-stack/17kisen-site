@@ -1,5 +1,6 @@
 /* ─────────────────────────────────────────────
    3Dの世界（index.html）の画面まわり
+   3Dの上には、文字をできるだけ置かない
    ───────────────────────────────────────────── */
 
 body.world {
@@ -96,248 +97,383 @@ body.is-riding .hud {
   top: 0;
   display: flex;
   align-items: center;
-  gap: 18px;
+  justify-content: space-between;
   padding: 18px 22px;
 }
 
 .hud__logo {
-  padding-left: 7px;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 16px;
+  display: block;
+  border-radius: 50%;
+  transition: transform 0.3s var(--ease-spring);
 }
 
-.hud__count {
-  margin: 0;
-  font-weight: 700;
-  font-size: 13px;
+.hud__logo:hover {
+  transform: rotate(-12deg) scale(1.06);
 }
 
-.hud__count b {
-  margin: 0 3px;
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 22px;
-  color: var(--line);
+.hud__logo .line-mark {
+  box-shadow:
+    inset 0 0 0 calc(var(--size) * 0.12) var(--ring),
+    0 0 0 2px var(--ink),
+    3px 4px 0 2px var(--ink);
 }
 
-.hud__stamps {
-  margin-left: auto;
+/* 駅スタンプ：12個の丸だけ（文字なし） */
+.hud__dots {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  height: var(--pill-h);
+  gap: 5px;
+  margin: 0;
+  padding: 9px 12px;
+  list-style: none;
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: var(--paper);
-  font-weight: 700;
-  font-size: 13px;
-}
-
-.hud__stamps b {
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 16px;
-}
-
-.hud__dots {
-  display: flex;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .hud__dots li {
-  width: 10px;
-  height: 10px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  border: 1.5px solid var(--ink);
+  border: 2px solid var(--ink);
   transition: background-color 0.3s, transform 0.4s var(--ease-spring);
 }
 
 .hud__dots li.is-on {
   background: var(--c);
-  transform: scale(1.15);
 }
 
+.hud__dots li.is-new {
+  animation: stamp 0.6s var(--ease-spring);
+}
+
+@keyframes stamp {
+  0% {
+    transform: scale(2.2) rotate(-30deg);
+  }
+}
+
+/* ── 運転ボタン：前の駅 / 最寄駅をさがす / 次の駅 ── */
 .hud--bottom {
   bottom: 0;
   display: grid;
   justify-items: center;
-  gap: 10px;
-  padding: 0 20px 20px;
+  padding: 0 20px 24px;
 }
 
 .controls {
   display: flex;
-  gap: 10px;
-}
-
-.controls {
   align-items: center;
+  gap: 12px;
 }
 
-.controls .pill {
-  --pill-h: 48px;
-  justify-content: center;
+.controls button {
+  border: 2.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 3px 4px 0 var(--ink);
+  transition:
+    transform 0.25s var(--ease-spring),
+    box-shadow 0.25s var(--ease-spring),
+    background-color 0.2s;
+}
+
+.controls button:hover {
+  transform: translate(-1px, -2px);
+  box-shadow: 4px 6px 0 var(--ink);
+}
+
+.controls button:active {
+  transform: translate(2px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.controls svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .controls__arrow {
-  width: 48px;
-  padding: 0;
-  font-size: 13px;
-}
-
-.controls__auto {
-  margin-left: 6px;
-  min-width: 104px;
-}
-
-/* 速度のノッチ：押すたびに1段ずつ */
-.notch {
   display: grid;
-  justify-items: center;
-  gap: 3px;
-  padding: 6px 10px 5px;
-  border: 2px solid var(--ink);
-  border-radius: 18px;
-  background: var(--paper);
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border-radius: 50%;
 }
 
-.notch__cells {
-  display: flex;
-  gap: 4px;
-}
-
-.notch__cells button {
-  width: 30px;
+.controls__arrow svg {
+  width: 26px;
   height: 26px;
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  background: transparent;
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 13px;
-  line-height: 1;
-  transition: background-color 0.2s, transform 0.3s var(--ease-spring);
 }
 
-.notch__cells button[data-n='0'] {
-  font-family: var(--font-body);
-  font-size: 12px;
-}
-
-.notch__cells button:hover {
-  transform: translateY(-2px);
-}
-
-/* 今のノッチより手前も塗って、メーターのように見せる */
-.notch__cells button.is-on {
-  background: var(--line);
-  transform: translateY(-2px);
-}
-
-.notch[data-auto='true'] .notch__cells button {
-  opacity: 0.35;
-}
-
-.notch__label {
-  margin: 0;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-.controls__auto[aria-pressed='true'] {
-  animation: blink 1.6s steps(2, jump-none) infinite;
-  background: var(--line);
-  border-color: var(--ink);
-  color: var(--ink);
-}
-
-.hud__hint {
-  margin: 0;
-  padding: 3px 12px;
+.controls__find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 58px;
+  padding: 0 24px 0 20px;
   border-radius: 999px;
-  background: rgba(246, 236, 220, 0.85);
-  font-size: 11px;
+  background: var(--line) !important;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  opacity: 0.7;
+  font-size: 16px;
 }
 
-/* ── 駅名標カード ── */
-.signboard {
+.controls__find svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ── 停車したら出る「駅名＋降りる」 ── */
+.arrive {
   position: fixed;
-  left: 22px;
-  bottom: 96px;
+  left: 50%;
+  bottom: 104px;
   z-index: 12;
-  width: min(340px, calc(100vw - 44px));
-  border: 2px solid var(--ink);
-  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 6px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
   background: var(--paper);
-  overflow: hidden;
-  box-shadow: 6px 6px 0 var(--ink);
-  transform-origin: 0 100%;
-  animation: sign-in 0.5s var(--ease-spring);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: 4px 5px 0 var(--ink);
+  translate: -50% 0;
+  animation: arrive-in 0.5s var(--ease-spring);
+  white-space: nowrap;
 }
 
-.signboard[hidden] {
+.arrive[hidden] {
   display: none;
 }
 
-.signboard__main {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 18px 14px;
-}
-
-.signboard__name {
-  margin: 0;
+.arrive__name {
   font-family: var(--font-display);
-  font-size: 30px;
-  line-height: 1.1;
+  font-size: 20px;
 }
 
-.signboard__roman {
-  margin: 4px 0 0;
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.18em;
-}
-
-.signboard__band {
-  display: flex;
-  justify-content: space-between;
-  padding: 7px 14px;
-  background: var(--c, var(--line));
-  color: var(--c-ink, var(--ink));
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-}
-
-.signboard__stamp {
-  margin: 12px 18px 0;
-  min-height: 1.4em;
-  font-size: 12px;
+.arrive__badge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 11px;
   font-weight: 700;
 }
 
-.signboard__go {
-  margin: 10px 18px 18px;
+.arrive__badge[hidden] {
+  display: none;
 }
 
-@keyframes sign-in {
+.arrive__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--c, var(--line));
+  color: var(--c-ink, var(--ink));
+  font-weight: 700;
+  font-size: 14px;
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.arrive:hover .arrive__go {
+  transform: translateX(3px);
+}
+
+@keyframes arrive-in {
   from {
-    transform: translateY(16px) rotate(-3deg) scale(0.92);
+    translate: -50% 20px;
+    scale: 0.85;
     opacity: 0;
   }
+}
+
+/* ── 最寄駅診断：切符のようなカード ── */
+.quiz {
+  width: min(520px, calc(100vw - 32px));
+  max-width: none;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+}
+
+.quiz::backdrop {
+  background: rgba(46, 40, 56, 0.35);
+}
+
+.quiz[open] {
+  animation: ticket-in 0.55s var(--ease-spring);
+}
+
+@keyframes ticket-in {
+  from {
+    transform: translateY(40px) rotate(-6deg) scale(0.9);
+    opacity: 0;
+  }
+}
+
+.quiz__ticket {
+  position: relative;
+  padding: 30px 30px 32px;
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: 8px 10px 0 var(--ink);
+}
+
+.quiz__close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.quiz__close:hover {
+  background: rgba(46, 40, 56, 0.08);
+}
+
+/* 質問の進み具合：駅のように並んだ丸 */
+.quiz__progress {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: min(240px, 70%);
+  margin: 0 0 26px;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz__progress::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 4px;
+  translate: 0 -50%;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.quiz__progress li {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  transition: background-color 0.3s, transform 0.4s var(--ease-spring);
+}
+
+.quiz__progress li.is-done {
+  background: var(--ink);
+}
+
+.quiz__progress li.is-now {
+  transform: scale(1.35);
+  background: var(--line);
+}
+
+.quiz__body {
+  transition: opacity 0.25s, translate 0.35s var(--ease-out);
+}
+
+.quiz__body.is-out {
+  opacity: 0;
+  translate: -24px 0;
+}
+
+.quiz__kicker {
+  margin: 0 0 6px;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--line);
+}
+
+.quiz__q {
+  margin: 0 0 22px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(26px, 5vw, 34px);
+  line-height: 1.25;
+}
+
+.quiz__options {
+  display: grid;
+  gap: 10px;
+}
+
+.quiz__opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: #fffaf1;
+  font-weight: 700;
+  font-size: 17px;
+  text-align: left;
+  transition: transform 0.25s var(--ease-spring), background-color 0.2s;
+}
+
+.quiz__opt::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.quiz__opt:hover {
+  transform: translateX(4px) rotate(-0.6deg);
+  background: color-mix(in srgb, var(--line) 22%, #fffaf1);
+}
+
+/* 結果 */
+.quiz__result {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.quiz__result .line-mark {
+  --size: 84px;
+  margin: 6px 0 14px;
+  animation: stamp 0.7s var(--ease-spring);
+}
+
+.quiz__station {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(36px, 8vw, 52px);
+  line-height: 1.1;
+}
+
+.quiz__go {
+  margin-top: 22px;
+  --pill-h: 54px;
+  padding: 0 28px;
+  font-size: 16px;
 }
 
 @keyframes bob {
@@ -347,48 +483,36 @@ body.is-riding .hud {
 }
 
 @media (max-width: 640px) {
-  .hud__count {
-    display: none;
+  .hud--top {
+    padding: 14px;
   }
   .hud__dots {
-    display: none;
+    gap: 3px;
+    padding: 7px 9px;
   }
-  .signboard {
-    left: 12px;
-    right: 12px;
-    width: auto;
-    bottom: 150px;
+  .hud__dots li {
+    width: 10px;
+    height: 10px;
   }
   .controls {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 8px;
+    gap: 10px;
   }
-  .controls__auto {
-    order: -1;
-    flex-basis: 100%;
-    margin-left: 0;
-    --pill-h: 40px !important;
+  .controls__arrow {
+    width: 54px;
+    height: 54px;
   }
-  .signboard__main {
-    padding: 12px 14px 8px;
+  .controls__find {
+    height: 54px;
+    padding: 0 18px 0 16px;
+    font-size: 15px;
   }
-  .signboard__name {
-    font-size: 24px;
+  .arrive {
+    bottom: 96px;
   }
-  .signboard__stamp {
-    display: none;
+  .arrive__name {
+    font-size: 17px;
   }
-  .signboard__go {
-    margin: 10px 14px 12px;
-  }
-  .hud__hint {
-    display: none;
-  }
-}
-
-@keyframes blink {
-  50% {
-    filter: brightness(1.08);
+  .quiz__ticket {
+    padding: 24px 22px 26px;
   }
 }

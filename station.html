@@ -4,71 +4,125 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>駅 ─ 17期線</title>
-    <meta name="claude:search" content="新卒同期12人を紹介する、架空の環状線「17期線」のサイト。3Dの小さな島で電車を走らせ、駅に止まると駅名標が出てスタンプがたまる。駅を降りると、1人1色のポップな紹介ページが開く。手描き風の3Dジオラマとイラストの、鉄道すごろくのような見た目。" />
+    <meta name="claude:search" content="新卒同期12人を紹介する、架空の環状線「17期線」の駅のページ。吊り下げの駅名標、写真、一言紹介、名物、乗り換え、電光掲示板の運行状況、駅スタンプが、その人のテーマカラーの上に並ぶ。鉄道の案内サインのような、ポップなプロフィールページ。" />
     <meta name="theme-color" content="#FFB547" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Dela+Gothic+One&family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap"
       rel="stylesheet"
     />
   </head>
   <body class="station">
-    <!-- 上のナビ（MANA のような白いピル） -->
+    <!-- 背景の線路（手描き） -->
+    <div class="rails" id="rails" aria-hidden="true"></div>
+
     <header class="nav">
-      <a class="nav__logo" href="./" id="backToMap" aria-label="17期線 トップ">
-        <span class="line-mark" style="--size: 34px" aria-hidden="true"><span class="line-mark__code">17</span></span>
-        <span>17期線</span>
+      <a class="nav__logo" href="./" id="backToMap" aria-label="17期線 トップへ">
+        <span class="line-mark" style="--size: 42px" aria-hidden="true"><span class="line-mark__code">17</span></span>
+        <span class="nav__logo-text">17期線<small>17KI LINE</small></span>
       </a>
-      <nav class="nav__right" aria-label="メニュー">
-        <ol class="route" id="route" aria-label="駅の一覧"></ol>
-        <a class="nav__pill" href="./" id="ride">電車に戻る</a>
-      </nav>
+      <a class="nav__ride" href="./" id="ride">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3" /><path d="M5 11h14M9 21l-2-4M15 21l2-4" /><circle cx="9" cy="14" r=".6" /><circle cx="15" cy="14" r=".6" /></svg>
+        電車に戻る
+      </a>
     </header>
 
-    <main>
-      <!-- 1画面目：その人の色＋手描きイラスト＋写真 -->
-      <section class="hero" id="hero">
-        <div class="hero__doodles" id="doodles" aria-hidden="true"></div>
-        <div class="hero__center" id="heroCenter">
-          <div class="photo" id="photo">
-            <div class="photo__img" data-f="photo"></div>
-            <span class="photo__sticker" data-f="sticker"></span>
+    <main class="page" id="page">
+      <!-- 吊り下げの駅名標 -->
+      <div class="sign-wrap">
+        <div class="sign" id="sign">
+          <span class="sign__hanger sign__hanger--l" aria-hidden="true"></span>
+          <span class="sign__hanger sign__hanger--r" aria-hidden="true"></span>
+          <div class="sign__face">
+            <span class="line-mark sign__mark" aria-hidden="true">
+              <span class="line-mark__code">17</span><span class="line-mark__no" data-f="no"></span>
+            </span>
+            <span class="sign__rule" aria-hidden="true"></span>
+            <div class="sign__name">
+              <h1 data-f="name"></h1>
+              <p data-f="roman"></p>
+            </div>
+          </div>
+          <div class="sign__band">
+            <button type="button" class="sign__nav" id="prev"></button>
+            <button type="button" class="sign__nav" id="next"></button>
           </div>
         </div>
-        <p class="hero__scroll" aria-hidden="true">scroll</p>
-      </section>
+      </div>
 
-      <!-- 2画面目：ひとこと -->
-      <section class="intro" id="intro">
-        <p class="intro__role" data-f="role"></p>
-        <h1 class="intro__name"><span data-f="name"></span><span class="intro__eki">駅</span></h1>
-        <p class="intro__roman" data-f="roman"></p>
-        <p class="intro__catch" data-f="catch"></p>
-        <p class="intro__text" data-f="intro"></p>
-      </section>
+      <div class="body">
+        <p class="vline" aria-hidden="true">17KI LINE</p>
 
-      <!-- 3画面目：カード -->
-      <section class="facts" aria-label="プロフィール">
-        <ul class="facts__list" id="facts"></ul>
-      </section>
+        <!-- 写真 -->
+        <figure class="portrait">
+          <div class="portrait__blob" aria-hidden="true"></div>
+          <div class="portrait__img" data-f="photo"></div>
+          <p class="portrait__role" data-f="role"></p>
+          <!-- 駅スタンプ -->
+          <div class="stamp" id="stamp" aria-live="polite"></div>
+        </figure>
 
-      <!-- 終点：となりの駅へ -->
-      <section class="next" aria-label="となりの駅">
-        <p class="next__label">つぎの駅へ</p>
-        <div class="next__row">
-          <button class="next__btn next__btn--prev" id="footPrev" type="button"></button>
-          <button class="next__btn next__btn--next" id="footNext" type="button"></button>
+        <div class="side">
+          <!-- 一言紹介：発車標のように -->
+          <section class="board-next" aria-labelledby="introTitle">
+            <div class="board-next__head">
+              <p class="board-next__type"><b>各駅停車</b><span>ペパボ<small>ゆき</small></span></p>
+              <p class="board-next__label"><small>次は</small><span id="introTitle">一言紹介</span></p>
+            </div>
+            <p class="board-next__text" data-f="intro"></p>
+          </section>
+
+          <!-- 名物 -->
+          <section class="meibutsu" aria-labelledby="meiTitle">
+            <div class="meibutsu__head">
+              <span class="line-mark" style="--size: 34px" aria-hidden="true"><span class="line-mark__code">17</span></span>
+              <h2 id="meiTitle">名物</h2>
+            </div>
+            <p class="meibutsu__band">MEIBUTSU</p>
+            <div class="meibutsu__works" data-f="works"></div>
+          </section>
         </div>
-      </section>
-    </main>
+      </div>
 
-    <!-- 下に固定：← 駅名 → -->
-    <div class="dock" role="group" aria-label="駅の切り替え">
-      <button class="dock__arrow" id="prev" type="button" aria-label="ひとつ前の駅へ">←</button>
-      <p class="dock__name" id="dockName" aria-live="polite"></p>
-      <button class="dock__arrow" id="next" type="button" aria-label="つぎの駅へ">→</button>
-    </div>
+      <div class="lower">
+        <!-- 乗り換え -->
+        <section class="transfer" aria-labelledby="trTitle">
+          <div class="transfer__head">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 18 6 6M6 15V6h9" /></svg>
+            <h2 id="trTitle">乗り換え<small>Transfer</small></h2>
+          </div>
+          <ul class="transfer__list" data-f="transfers"></ul>
+        </section>
+
+        <!-- 運行状況：電光掲示板 -->
+        <section class="led" aria-labelledby="ledTitle">
+          <h2 class="led__title" id="ledTitle">運行状況<small>Train service status</small></h2>
+          <div class="led__screen">
+            <div class="led__row led__row--head" aria-hidden="true">
+              <span>種別</span><span>行先</span><span>備考</span>
+            </div>
+            <div class="led__row">
+              <span class="led__kind led__kind--good">臨時</span>
+              <span class="led__dest led__dest--good">GOOD</span>
+              <p class="led__note" data-f="good"></p>
+            </div>
+            <div class="led__row">
+              <span class="led__kind led__kind--bad">遅延</span>
+              <span class="led__dest led__dest--bad">BAD</span>
+              <p class="led__note" data-f="bad"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- となりの駅 -->
+      <nav class="next" aria-label="となりの駅">
+        <button class="next__btn" id="footPrev" type="button"></button>
+        <ol class="route" id="route" aria-label="駅の一覧"></ol>
+        <button class="next__btn" id="footNext" type="button"></button>
+      </nav>
+    </main>
 
     <div class="grain" aria-hidden="true"></div>
     <script type="module" src="./src/station/main.js"></script>

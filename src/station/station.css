@@ -1,116 +1,939 @@
 /* ─────────────────────────────────────────────
-   メンバーページ（station.html）
-   参考：MANA（en.manayerbamate.com）
-   - 1画面目：その人の色ベタ＋まわりに手描きイラスト＋中央に写真
-   - 下に固定の「← 駅名 →」
-   - スクロールすると、生成り色の面が山なりに上がってきて紹介へ
+   駅のページ（station.html）
+   その人のテーマカラーのベタ塗りの上に、
+   駅名標・発車標・電光掲示板など「駅のサイン」の形で情報を並べる
    ───────────────────────────────────────────── */
 
 body.station {
-  --c: #ffb547; /* その人の色（JSで切り替え） */
-  --c-ink: #2a1f14; /* その色の上の文字色 */
-  --c-deep: color-mix(in srgb, var(--c) 62%, var(--ink));
+  --c: #ffb547; /* テーマカラー（JSで切り替え） */
+  --c-ink: #2a1f14; /* テーマカラーの上の文字色 */
+  --c-deep: color-mix(in srgb, var(--c) 58%, var(--ink));
+  --c-soft: color-mix(in srgb, var(--c) 55%, #fff);
+  --card: #fffaf1;
+  --board: #2e2838;
   min-height: 100%;
   overflow-x: clip;
-  background: var(--paper);
+  background: var(--c);
   color: var(--ink);
+  transition: background-color 0.7s var(--ease-out);
+}
+
+/* ── 背景の手描きの線路 ── */
+.rails {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100%;
+  min-height: 100vh;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rails svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.rails .r-paper {
+  color: rgba(255, 250, 241, 0.55);
+}
+
+.rails .r-deep {
+  color: var(--c-deep);
+  opacity: 0.35;
+}
+
+.rails .r-line {
+  color: var(--line);
 }
 
 /* ── 上のナビ ── */
 .nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 20;
+  position: relative;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 24px;
-  pointer-events: none;
-}
-
-.nav > * {
-  pointer-events: auto;
+  padding: 18px 28px 0;
 }
 
 .nav__logo {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  color: var(--c-ink);
+  text-decoration: none;
+}
+
+.nav__logo .line-mark {
+  box-shadow:
+    inset 0 0 0 calc(var(--size) * 0.12) var(--ring),
+    0 0 0 2px var(--ink);
+}
+
+.nav__logo-text {
+  display: grid;
   font-family: var(--font-display);
   font-size: 22px;
-  text-decoration: none;
-  color: var(--c-ink);
-  transition: color 0.5s;
+  line-height: 1;
 }
 
-.nav__right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.nav__logo-text small {
+  margin-top: 4px;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 9px;
+  letter-spacing: 0.3em;
 }
 
-.nav__pill,
-.route {
+.nav__ride {
   display: inline-flex;
   align-items: center;
-  height: 42px;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px 0 16px;
+  border: 2.5px solid var(--ink);
   border-radius: 999px;
-  background: #fffaf1;
+  background: var(--card);
   color: var(--ink);
-  box-shadow: 0 0 0 2px rgba(46, 40, 56, 0.12);
-}
-
-.nav__pill {
-  padding: 0 18px;
   font-weight: 700;
   font-size: 14px;
   text-decoration: none;
-  transition: transform 0.3s var(--ease-spring);
+  box-shadow: 3px 4px 0 var(--ink);
+  transition: transform 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
 }
 
-.nav__pill:hover {
-  transform: translateY(-2px) rotate(-2deg);
+.nav__ride:hover {
+  transform: translate(-1px, -2px);
+  box-shadow: 4px 6px 0 var(--ink);
+}
+
+.nav__ride svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── ページの枠 ── */
+.page {
+  position: relative;
+  z-index: 2;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 28px 40px;
+}
+
+.page > * {
+  transition: opacity 0.35s var(--ease-out), translate 0.45s var(--ease-out);
+}
+
+.is-leaving .body,
+.is-leaving .lower {
+  opacity: 0;
+  translate: calc(var(--dir, 1) * -30px) 0;
+}
+
+.is-entering .body,
+.is-entering .lower {
+  opacity: 0;
+  translate: calc(var(--dir, 1) * 30px) 0;
+  transition: none;
+}
+
+/* ── 吊り下げの駅名標 ── */
+.sign-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: -64px; /* 吊り金具を画面の上端までのばす */
+  perspective: 1200px;
+}
+
+.sign {
+  position: relative;
+  width: min(820px, 100%);
+  margin-top: 96px;
+  transform-origin: 50% -90px;
+  animation: swing 5.5s ease-in-out infinite;
+}
+
+.is-leaving .sign {
+  animation: swing-hard 0.7s ease-in-out;
+}
+
+@keyframes swing {
+  0%,
+  100% {
+    rotate: -0.8deg;
+  }
+  50% {
+    rotate: 0.8deg;
+  }
+}
+
+@keyframes swing-hard {
+  30% {
+    rotate: calc(var(--dir, 1) * -4deg);
+  }
+  70% {
+    rotate: calc(var(--dir, 1) * 2deg);
+  }
+}
+
+.sign__hanger {
+  position: absolute;
+  bottom: 100%;
+  width: 14px;
+  height: 120px;
+  border: 3px solid var(--ink);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: #4a4256;
+}
+
+.sign__hanger--l {
+  left: 14%;
+}
+
+.sign__hanger--r {
+  right: 14%;
+}
+
+.sign__face,
+.sign__band {
+  border: 4px solid var(--ink);
+}
+
+.sign__face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vw, 30px);
+  padding: clamp(18px, 3vw, 28px) clamp(18px, 4vw, 40px);
+  border-bottom: none;
+  border-radius: 26px 26px 0 0;
+  background: var(--card);
+  box-shadow: inset 0 -6px 0 rgba(46, 40, 56, 0.06);
+}
+
+.sign__mark {
+  --size: clamp(76px, 12vw, 116px);
+  --ring: var(--c);
+}
+
+.sign__rule {
+  align-self: stretch;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+.sign__name {
+  min-width: 0;
+  text-align: center;
+}
+
+.sign__name h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(38px, 7.4vw, 84px);
+  line-height: 1.05;
+  word-break: keep-all;
+}
+
+.sign__name p {
+  margin: 6px 0 0;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: clamp(16px, 2.4vw, 28px);
+  letter-spacing: 0.08em;
+}
+
+.sign__band {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 0 0 26px 26px;
+  background: var(--c);
+  box-shadow: 8px 10px 0 var(--ink);
+  transition: background-color 0.7s var(--ease-out);
+}
+
+.sign__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--c-ink);
+  font-family: var(--font-display);
+  font-size: clamp(16px, 2.2vw, 24px);
+  transition: background-color 0.2s, transform 0.25s var(--ease-spring);
+}
+
+.sign__nav:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+#prev:hover {
+  transform: translateX(-3px);
+}
+
+#next:hover {
+  transform: translateX(3px);
+}
+
+/* ── 真ん中：縦の文字・写真・右の2枚 ── */
+.body {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) minmax(0, 430px);
+  gap: 28px;
+  align-items: start;
+  margin-top: 40px;
+}
+
+.vline {
+  margin: 20px 0 0;
+  writing-mode: vertical-rl;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 92px;
+  line-height: 0.8;
+  letter-spacing: 0.04em;
+  color: transparent;
+  -webkit-text-stroke: 2.5px var(--ink);
+  user-select: none;
+}
+
+/* 写真：ゆらゆら形が変わる丸い窓 */
+.portrait {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 1;
+  max-width: 600px;
+  justify-self: center;
+  width: 100%;
+}
+
+.portrait__blob {
+  position: absolute;
+  inset: 3% 2% 1% 6%;
+  border-radius: 52% 48% 45% 55% / 48% 55% 45% 52%;
+  background: var(--c-soft);
+  background-image: repeating-linear-gradient(-35deg, transparent 0 12px, rgba(255, 255, 255, 0.35) 12px 14px);
+  animation: morph 12s ease-in-out infinite alternate;
+}
+
+.portrait__img {
+  position: absolute;
+  inset: 6% 6% 4% 8%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 4px solid var(--ink);
+  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
+  background: color-mix(in srgb, var(--c) 30%, var(--card));
+  background-size: cover;
+  background-position: center 20%;
+  box-shadow: 10px 12px 0 var(--ink);
+  animation: morph 12s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes morph {
+  to {
+    border-radius: 45% 55% 52% 48% / 55% 48% 52% 45%;
+  }
+}
+
+.portrait__img .initial {
+  font-family: var(--font-display);
+  font-size: clamp(120px, 18vw, 230px);
+  line-height: 1;
+  color: var(--c-deep);
+}
+
+.portrait__img .note {
+  position: absolute;
+  bottom: 16%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-deep);
+}
+
+.portrait__role {
+  position: absolute;
+  right: 4%;
+  top: 8%;
+  margin: 0;
+  padding: 8px 18px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 700;
+  font-size: 15px;
+  rotate: 8deg;
+  box-shadow: 3px 4px 0 var(--ink);
+}
+
+/* 駅スタンプ */
+.stamp {
+  position: absolute;
+  left: -2%;
+  bottom: -4%;
+  width: clamp(130px, 17vw, 190px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2.5px solid var(--ink);
+  box-shadow: 4px 6px 0 var(--ink);
+}
+
+.stamp::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  border: 3px dashed var(--c);
+}
+
+.stamp__empty {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--c-deep);
+}
+
+.stamp svg {
+  position: relative;
+  width: 84%;
+  height: 84%;
+  color: var(--c-deep);
+  rotate: -14deg;
+  mix-blend-mode: multiply;
+}
+
+.stamp.is-pressed svg {
+  animation: press 0.55s cubic-bezier(0.5, 0, 0.2, 1.4);
+}
+
+@keyframes press {
+  0% {
+    scale: 1.9;
+    opacity: 0;
+  }
+  60% {
+    scale: 0.94;
+    opacity: 1;
+  }
+}
+
+/* 右の2枚 */
+.side {
+  display: grid;
+  gap: 26px;
+  padding-top: 24px;
+}
+
+/* 一言紹介：発車標 */
+.board-next {
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 6px 8px 0 var(--ink);
+  rotate: 1.2deg;
+}
+
+.board-next__head {
+  display: flex;
+  align-items: stretch;
+  background: var(--board);
+  color: var(--paper);
+}
+
+.board-next__type {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 14px 10px 12px;
+  background: var(--c);
+  color: var(--c-ink);
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+  padding-right: 24px;
+}
+
+.board-next__type b {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--card);
+  color: #2f6fd1;
+  font-size: 12px;
+}
+
+.board-next__type span {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.board-next__type small {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 10px;
+  margin-left: 2px;
+}
+
+.board-next__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 16px;
+}
+
+.board-next__label small {
+  font-size: 12px;
+  font-weight: 700;
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+.board-next__label span {
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.4vw, 40px);
+}
+
+.board-next__text {
+  margin: 0;
+  padding: 22px 24px 26px;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.85;
+  white-space: pre-line;
+}
+
+/* 名物 */
+.meibutsu {
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 6px 8px 0 var(--ink);
+  rotate: -1deg;
+}
+
+.meibutsu__head {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
+.meibutsu__head .line-mark {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.meibutsu__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 44px;
+  line-height: 1.1;
+}
+
+.meibutsu__band {
+  margin: 0;
+  padding: 3px;
+  border-block: 3px solid var(--ink);
+  background: var(--c);
+  color: var(--c-ink);
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  text-align: center;
+}
+
+.meibutsu__works {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px;
+}
+
+.meibutsu__works > * {
+  aspect-ratio: 4 / 3;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.meibutsu__works img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.meibutsu__works .empty {
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(-45deg, transparent 0 10px, color-mix(in srgb, var(--c) 30%, transparent) 10px 12px);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-deep);
+}
+
+/* ── 下：乗り換え・運行状況 ── */
+.lower {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
+  gap: 32px;
+  align-items: start;
+  margin-top: 64px;
+}
+
+/* 乗り換え */
+.transfer {
+  border: 3px solid var(--ink);
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 6px 8px 0 var(--ink);
+}
+
+.transfer__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--board);
+  color: var(--paper);
+}
+
+.transfer__head svg {
+  width: 46px;
+  height: 46px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.transfer__head h2 {
+  display: grid;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.05;
+}
+
+.transfer__head small {
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+
+.transfer__list {
+  margin: 0;
+  padding: 8px 22px 14px;
+  list-style: none;
+}
+
+.transfer__item {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 3px solid var(--ink);
+}
+
+.transfer__item:last-child {
+  border-bottom: none;
+}
+
+.transfer__ring {
+  grid-row: span 2;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 7px solid var(--tc);
+}
+
+.transfer__name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.transfer__name small {
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.transfer__stops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.transfer__stops a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 3px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s, transform 0.25s var(--ease-spring);
+}
+
+.transfer__stops a:hover {
+  background: var(--tc);
+  transform: translateY(-2px);
+}
+
+.transfer__stops .line-mark {
+  --size: 24px;
+}
+
+.transfer__stops .line-mark .line-mark__code {
+  font-size: 8px;
+}
+
+.transfer__none {
+  padding: 18px 0;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+
+/* 運行状況：電光掲示板 */
+.led {
+  padding: 0 14px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #3e3848;
+  box-shadow: 6px 8px 0 var(--ink);
+  color: var(--paper);
+}
+
+.led__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 0 12px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 32px;
+}
+
+.led__title small {
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.led__screen {
+  position: relative;
+  padding: 6px 20px 16px;
+  border-radius: 6px;
+  background: #121015;
+  box-shadow: inset 0 0 0 3px #000, inset 0 6px 18px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+}
+
+/* LEDの粒々（文字の上に細かい格子をかぶせる） */
+.led__screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 0 1.2px, rgba(18, 16, 21, 0.4) 1.5px) 0 0 / 4px 4px;
+}
+
+.led__row {
+  display: grid;
+  grid-template-columns: 96px 104px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 16px 0;
+}
+
+.led__row + .led__row {
+  border-top: 1px solid #2c2932;
+}
+
+.led__row--head {
+  padding: 8px 0;
+  border-bottom: 2px solid #8a8494;
+  color: #d9d4de;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.led__row--head span:last-child {
+  text-align: center;
+}
+
+.led__kind {
+  justify-self: center;
+  padding: 2px 10px;
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.led__kind--good {
+  border: 2.5px solid #f4f0e8;
+  color: #f4f0e8;
+}
+
+.led__kind--bad {
+  background: #e8463c;
+  color: #fff;
+}
+
+.led__dest {
+  justify-self: center;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 30px;
+  color: #ff9a2e;
+  text-shadow: 0 0 6px rgba(255, 154, 46, 0.6);
+}
+
+.led__note {
+  margin: 0;
+  font-family: 'DotGothic16', var(--font-body);
+  font-size: 23px;
+  line-height: 1.55;
+  color: #6dff6a;
+  text-shadow: 0 0 6px rgba(109, 255, 106, 0.55);
+  animation: flicker 6s steps(1) infinite;
+}
+
+@keyframes flicker {
+  0%,
+  96% {
+    opacity: 1;
+  }
+  97% {
+    opacity: 0.82;
+  }
+  98% {
+    opacity: 1;
+  }
+}
+
+/* ── となりの駅 ── */
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 64px;
+  padding: 14px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 6px 8px 0 var(--ink);
+}
+
+.next__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 20px 0 6px;
+  border: none;
+  border-radius: 999px;
+  background: var(--sc);
+  color: var(--sc-ink);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.next__btn:last-child {
+  padding: 0 6px 0 20px;
+}
+
+.next__btn:hover {
+  transform: translateY(-2px) rotate(-1.5deg);
+}
+
+.next__btn .line-mark {
+  --size: 40px;
 }
 
 /* 12駅のミニ路線図 */
 .route {
   position: relative;
+  display: flex;
   margin: 0;
-  padding: 0 10px;
+  padding: 0;
   list-style: none;
 }
 
 .route::before {
   content: '';
   position: absolute;
-  left: 18px;
-  right: 18px;
+  left: 12px;
+  right: 12px;
   top: 50%;
-  height: 3px;
+  height: 4px;
   translate: 0 -50%;
+  border-radius: 4px;
   background: var(--line);
-}
-
-.route li {
-  position: relative;
 }
 
 .route a {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 42px;
+  width: 26px;
+  height: 44px;
 }
 
 .route a::before {
   content: '';
-  width: 9px;
-  height: 9px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--paper);
-  border: 2.5px solid var(--ink);
+  background: var(--card);
+  border: 3px solid var(--ink);
   transition: transform 0.35s var(--ease-spring);
 }
 
@@ -119,464 +942,111 @@ body.station {
 }
 
 .route a[aria-current='page']::before {
-  width: 13px;
-  height: 13px;
+  width: 18px;
+  height: 18px;
   background: var(--dot);
 }
 
-/* ── 1画面目 ── */
-.hero {
-  position: relative;
-  height: 100svh;
-  min-height: 560px;
-  overflow: hidden;
-  background: var(--c);
-  transition: background-color 0.7s var(--ease-out);
-}
-
-.hero__doodles {
-  position: absolute;
-  inset: 0;
-}
-
-.doodle {
-  --size: clamp(90px, 17vw, 260px);
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: calc(var(--size) * var(--s));
-  height: calc(var(--size) * var(--s));
-  translate: calc(-50% + var(--sx, 0px)) calc(-50% + var(--sy, 0px));
-  rotate: var(--r);
-  animation:
-    pop 0.7s var(--ease-spring) var(--delay) both,
-    drift var(--float) ease-in-out calc(var(--delay) + 0.7s) infinite alternate;
-  will-change: transform, translate;
-}
-
-@keyframes pop {
-  from {
-    scale: 0;
-    rotate: calc(var(--r) - 40deg);
+/* ── タブレット・スマホ ── */
+@media (max-width: 1020px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-}
-
-@keyframes drift {
-  to {
-    transform: translateY(-10px) rotate(4deg);
-  }
-}
-
-.hero__center {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding-bottom: 40px;
-  translate: 0 var(--cy, 0px);
-}
-
-/* 写真：MANA の缶のように、中央にふわっと浮かぶ */
-.photo {
-  position: relative;
-  width: min(30vw, 44vh, 360px);
-  aspect-ratio: 3 / 4;
-  rotate: -3deg;
-  animation: bob 4.5s ease-in-out infinite;
-  transition:
-    translate 0.5s var(--ease-out),
-    opacity 0.35s,
-    rotate 0.5s var(--ease-out);
-}
-
-@keyframes bob {
-  50% {
-    transform: translateY(-12px) rotate(1.5deg);
-  }
-}
-
-.photo__img {
-  position: absolute;
-  inset: 0;
-  border: 3px solid var(--ink);
-  border-radius: 22px;
-  background-color: color-mix(in srgb, var(--c) 70%, #fff);
-  background-size: cover;
-  background-position: center;
-  box-shadow: 10px 12px 0 rgba(46, 40, 56, 0.9);
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-}
-
-.photo__img.is-empty {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent 0 14px,
-    rgba(255, 255, 255, 0.25) 14px 16px
-  );
-}
-
-.photo__img .initial {
-  font-family: var(--font-display);
-  font-size: min(15vw, 22vh, 190px);
-  line-height: 1;
-  color: var(--c-ink);
-}
-
-.photo__img .note {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 14px;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--c-ink);
-  opacity: 0.7;
-}
-
-/* 丸いステッカー（駅番号） */
-.photo__sticker {
-  position: absolute;
-  right: -34px;
-  top: -30px;
-  width: 104px;
-  aspect-ratio: 1;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  border: 3px solid var(--ink);
-  rotate: 12deg;
-  font-family: var(--font-num);
-  font-weight: 800;
-  line-height: 1;
-  box-shadow: inset 0 0 0 7px var(--line), inset 0 0 0 10px var(--ink);
-}
-
-.photo__sticker small {
-  font-size: 15px;
-}
-
-.photo__sticker b {
-  font-size: 32px;
-}
-
-.is-leaving .photo {
-  translate: calc(var(--dir, 1) * -70vw) 0;
-  rotate: calc(var(--dir, 1) * -25deg);
-}
-
-.is-entering .photo {
-  translate: calc(var(--dir, 1) * 70vw) 0;
-  rotate: calc(var(--dir, 1) * 25deg);
-  transition: none;
-}
-
-.is-leaving .doodle {
-  scale: 0;
-  transition: scale 0.3s ease-in;
-}
-
-.hero__scroll {
-  position: absolute;
-  left: 50%;
-  bottom: 96px;
-  margin: 0;
-  translate: -50% 0;
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.2em;
-  color: var(--c-ink);
-  opacity: 0.6;
-  animation: nudge 2s ease-in-out infinite;
-}
-
-@keyframes nudge {
-  50% {
-    translate: -50% 6px;
-  }
-}
-
-/* ── 2画面目：生成りの面が山なりに上がってくる ── */
-.intro {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  padding: 120px 24px 110px;
-  margin-top: -70px;
-  background: var(--paper);
-  border-radius: 50% 50% 0 0 / 70px 70px 0 0;
-}
-
-.intro__role {
-  margin: 0 0 18px;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: var(--c);
-  color: var(--c-ink);
-  font-weight: 700;
-  font-size: 14px;
-  rotate: -3deg;
-}
-
-.intro__name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(56px, 10vw, 150px);
-  line-height: 1;
-  rotate: -3deg;
-  word-break: keep-all;
-}
-
-.intro__eki {
-  font-size: 0.5em;
-  margin-left: 0.05em;
-}
-
-.intro__roman {
-  margin: 14px 0 0;
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.4em;
-  color: var(--c-deep);
-}
-
-.intro__catch {
-  max-width: 18em;
-  margin: 48px 0 16px;
-  font-weight: 700;
-  font-size: clamp(22px, 2.6vw, 34px);
-  line-height: 1.45;
-  rotate: 2deg;
-}
-
-.intro__text {
-  max-width: 30em;
-  margin: 0;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 2;
-}
-
-/* ── 3画面目：傾いたカード（MANA の特徴カード） ── */
-.facts {
-  padding: 10px 0 120px;
-  overflow-x: clip;
-}
-
-.facts__list {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 28px;
-  margin: 0 auto;
-  padding: 0 24px;
-  max-width: 1200px;
-  list-style: none;
-}
-
-.fact {
-  width: min(260px, 80vw);
-  border-radius: 22px;
-  background: #fffaf1;
-  border: 3px solid var(--ink);
-  overflow: hidden;
-  rotate: var(--tilt);
-  box-shadow: 6px 8px 0 var(--ink);
-  transition: rotate 0.4s var(--ease-spring), translate 0.4s var(--ease-spring);
-}
-
-.fact:hover {
-  rotate: 0deg;
-  translate: 0 -6px;
-}
-
-.fact__head {
-  padding: 14px 18px;
-  background: var(--c);
-  color: var(--c-ink);
-  border-bottom: 3px solid var(--ink);
-  font-weight: 700;
-  font-size: 15px;
-  text-align: center;
-}
-
-.fact__body {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 18px 20px 24px;
-  text-align: center;
-}
-
-.fact__body svg {
-  width: 92px;
-  height: 92px;
-}
-
-.fact__body p {
-  margin: 0;
-  font-weight: 700;
-  font-size: 16px;
-  line-height: 1.6;
-}
-
-.fact__tags {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fact__tags li {
-  padding: 3px 12px;
-  border-radius: 999px;
-  border: 2px solid var(--ink);
-  font-weight: 700;
-  font-size: 13px;
-}
-
-/* ── 終点 ── */
-.next {
-  display: grid;
-  justify-items: center;
-  gap: 18px;
-  padding: 60px 24px 150px;
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: 50% 50% 0 0 / 60px 60px 0 0;
-}
-
-.next__label {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 4vw, 44px);
-}
-
-.next__row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 16px;
-}
-
-.next__btn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 24px 14px 14px;
-  border: none;
-  border-radius: 999px;
-  background: var(--sc);
-  color: var(--sc-ink);
-  font-weight: 700;
-  font-size: 16px;
-  transition: transform 0.3s var(--ease-spring);
-}
-
-.next__btn:hover {
-  transform: translateY(-3px) rotate(-2deg);
-}
-
-.next__btn .line-mark {
-  --size: 44px;
-}
-
-/* ── 下に固定：← 駅名 → ── */
-.dock {
-  position: fixed;
-  left: 50%;
-  bottom: 22px;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  translate: -50% 0;
-}
-
-.dock__arrow {
-  width: 46px;
-  height: 46px;
-  border: none;
-  border-radius: 50%;
-  background: #fffaf1;
-  color: var(--ink);
-  font-size: 18px;
-  font-weight: 700;
-  box-shadow: 0 2px 0 rgba(46, 40, 56, 0.15);
-  transition: transform 0.3s var(--ease-spring);
-}
-
-.dock__arrow:hover {
-  transform: scale(1.08);
-}
-
-.dock__name {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 50px;
-  padding: 0 24px 0 8px;
-  border-radius: 999px;
-  background: var(--c-deep);
-  color: #fff;
-  font-weight: 700;
-  font-size: 16px;
-  white-space: nowrap;
-  transition: background-color 0.6s;
-}
-
-.dock__name .line-mark {
-  --size: 36px;
-}
-
-/* ── スマホ ── */
-@media (max-width: 760px) {
-  .nav {
-    padding: 12px 14px;
-  }
-  .route {
+  .vline {
     display: none;
   }
-  .nav__logo span:last-child {
-    font-size: 18px;
+  .lower {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .photo {
-    width: min(62vw, 46vh);
+}
+
+@media (max-width: 720px) {
+  .nav {
+    padding: 14px 16px 0;
   }
-  .photo__sticker {
-    width: 78px;
-    right: -18px;
-    top: -22px;
+  .nav__logo-text {
+    display: none;
   }
-  .photo__sticker b {
+  .nav__ride {
+    height: 42px;
+    font-size: 13px;
+  }
+  .page {
+    padding: 0 16px 28px;
+  }
+  .sign-wrap {
+    margin-top: -56px;
+  }
+  .sign {
+    margin-top: 80px;
+  }
+  .sign__hanger {
+    height: 90px;
+    width: 10px;
+  }
+  .sign__band {
+    padding: 4px 6px;
+  }
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 28px;
+  }
+  .portrait {
+    max-width: 440px;
+  }
+  .stamp {
+    left: -1%;
+  }
+  .side {
+    padding-top: 10px;
+  }
+  .board-next__text {
+    font-size: 16px;
+  }
+  .lower {
+    margin-top: 40px;
+  }
+  .led {
+    padding: 0 8px 8px;
+  }
+  .led__title {
     font-size: 24px;
   }
-  .doodle {
-    --size: 30vw;
+  .led__screen {
+    padding: 4px 12px 10px;
   }
-  .dock {
-    bottom: 14px;
-    gap: 8px;
+  .led__row {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 6px 10px;
   }
-  .dock__name {
-    font-size: 14px;
-    padding-right: 16px;
-  }
-  .hero__scroll {
+  .led__row--head {
     display: none;
+  }
+  .led__kind {
+    grid-row: span 2;
+    font-size: 20px;
+  }
+  .led__dest {
+    justify-self: start;
+    font-size: 20px;
+  }
+  .led__note {
+    font-size: 18px;
+  }
+  .next {
+    border-radius: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .route {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+  .route a {
+    width: 22px;
+  }
+  .next__btn {
+    font-size: 13px;
   }
 }
