@@ -10,7 +10,7 @@ const INK = '#3A3142';
 const PAPER = '#F6ECDC';
 const DISPLAY = '"Dela Gothic One", "Zen Kaku Gothic New", sans-serif';
 const NUM = '"Bricolage Grotesque", "Zen Kaku Gothic New", sans-serif';
-const LINE_ANALOG = '#E8775B'; // 路線カラーを少しくすませた色
+const LINE_ANALOG = '#F05020'; // 路線カラーを少しくすませた色
 
 // 日本語フォントは文字ごとに分割されて届くので、3Dに描く文字をまとめて先に読み込む
 export async function waitForFonts() {
@@ -219,9 +219,9 @@ export function skyTexture(renderer) {
   const H = 512;
   const [c, ctx] = makeCanvas(W, H);
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#BFDDD3');
-  g.addColorStop(0.55, '#DCE8D6');
-  g.addColorStop(1, '#F1E8D4');
+  g.addColorStop(0, '#7EC8F5');
+  g.addColorStop(0.55, '#B8E5D4');
+  g.addColorStop(1, '#F2EDDC');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = 0.5;

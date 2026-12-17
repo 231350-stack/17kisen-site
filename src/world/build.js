@@ -14,31 +14,31 @@ import { signTexture, boardTexture, lineMarkTexture, plateTexture, skyTexture } 
 export const PALETTE = {
   ink: 0x3a3142,
   paper: 0xf6ecdc,
-  grass: 0xb7cf86,
-  grassDark: 0x9cb878,
-  grassPatch: [0xa7c283, 0xc2d199, 0x94b37a],
+  grass: 0x9ecc44,
+  grassDark: 0x84b832,
+  grassPatch: [0x92c040, 0xb0d04c, 0x7eaa34],
   soil: 0xd6a27c,
   soilDark: 0xb98468,
   path: 0xe6d3b3,
-  water: 0x8fc4bf,
+  water: 0x48c4cc,
   ballast: 0xddd0bb,
   rail: 0x7a7080,
   tie: 0x9a7864,
   platform: 0xe9dcc6,
   trunk: 0x9c7258,
-  leaf: [0x82ad6f, 0x9cc17c, 0x6f9f7c, 0xb2c97f],
+  leaf: [0x70b84a, 0x8cce60, 0x5a9e60, 0x9ec860],
   wall: [0xf3e6d1, 0xf0cfb4, 0xcfe1d6, 0xf2dfa6],
   roof: [0xd9775c, 0x6f8fb3, 0xe0aa4c, 0x8c7bb8],
   window: 0x55607a,
-  flower: [0xf08a7a, 0xf4c95d, 0xf7f0e4, 0xc79ad8, 0x7fb3e0],
+  flower: [0xff6650, 0xffcc20, 0xf7f0e4, 0xcc60e8, 0x40aaff],
   rock: 0xb9b2a6,
   cloud: 0xfbf6ec,
   pole: 0x8a7a6e,
 };
 
-// メンバーの色を、3Dの中では少しくすませて馴染ませる
-const dust = new THREE.Color(0xd8ccb9);
-export function analog(hex, amount = 0.15) {
+// メンバーの色を、3Dの中ではわずかにくすませて馴染ませる
+const dust = new THREE.Color(0xe8e0d4);
+export function analog(hex, amount = 0.08) {
   return new THREE.Color(hex).lerp(dust, amount).getHex();
 }
 
