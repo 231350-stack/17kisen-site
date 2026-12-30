@@ -22,14 +22,35 @@ body.station {
   pointer-events: none;
 }
 
+.backdrop > div {
+  position: absolute;
+  inset: 0;
+}
+
 [data-tone='light'] .backdrop {
   --shade: color-mix(in srgb, var(--c) 92%, var(--ink));
 }
 
-/* iPhone の Safari では、画面の上下の帯の裏までページが見えるので、絵も切らずに続ける */
-@supports (-webkit-touch-callout: none) {
+/* 指で送る画面：画面に固定すると、その上のページ全体が別の層になって、速く送ったときに描くのが追いつかない。
+   ページのはじめと終わりに1枚ずつ置いて、一緒に動かす */
+@media (pointer: coarse), (max-width: 720px) {
+  body.station {
+    position: relative;
+    height: auto; /* 1画面ぶんではなく、ページの終わりまで */
+  }
+
   .backdrop {
-    overflow: clip visible;
+    position: absolute;
+  }
+
+  .backdrop > div {
+    bottom: auto;
+    height: 100vh;
+  }
+
+  .backdrop > div + div {
+    top: auto;
+    bottom: 0;
   }
 }
 

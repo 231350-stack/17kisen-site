@@ -26,12 +26,14 @@ button.figure {
 }
 
 /* 下から上へ、人が出てくる */
-.figure__photo {
+.figure__man {
+  position: relative;
+  display: block;
   translate: 0 100%;
   transition: translate 0.95s cubic-bezier(0.16, 0.9, 0.3, 1);
 }
 
-.figure.is-on .figure__photo {
+.figure.is-on .figure__man {
   translate: 0 0;
 }
 
@@ -42,7 +44,7 @@ button.figure {
   transition: clip-path 0.62s cubic-bezier(0.45, 0, 0.6, 1);
 }
 
-.figure__in .figure__photo {
+.figure__in .figure__man {
   transform-origin: 50% 0;
   translate: 0 var(--vy);
   scale: var(--vs);
@@ -55,33 +57,51 @@ button.figure {
   clip-path: circle(var(--fw) at 50% calc(100% - var(--sill) - var(--round) / 2));
 }
 
-.figure.is-on .figure__in .figure__photo {
+.figure.is-on .figure__in .figure__man {
   translate: 0 0;
   scale: 1;
 }
 
+/* 体のふちの線：足もとから、頭の上を回って、反対の足もとまで引く */
+.figure__edge {
+  position: absolute;
+  inset: 0;
+}
+
+.figure__edge svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.figure__edge path {
+  opacity: 0;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.figure.is-on .figure__edge path {
+  animation: figureDraw 0.85s cubic-bezier(0.5, 0, 0.3, 1) 0.34s forwards;
+}
+
 /* 線画があるときは、その場で下から上へ写真に変わる。線を引き終わるころに出す */
-.figure .figure__photo:not(:last-child),
 button.figure .figure__photo {
-  translate: 0 0;
   clip-path: inset(100% 0 0 0);
   transition: clip-path 0.7s cubic-bezier(0.65, 0, 0.2, 1);
 }
 
-.figure.is-on .figure__photo:not(:last-child) {
+button.figure.is-on .figure__photo:not(:last-child) {
   clip-path: inset(0);
-}
-
-.figure.is-on .figure__photo:not(:last-child) {
   transition-delay: 0.95s;
 }
 
-.figure.is-line .figure__photo:not(:last-child) {
+button.figure.is-line .figure__photo:not(:last-child) {
   clip-path: inset(100% 0 0 0);
   transition-delay: 0s;
 }
 
-.figure[aria-pressed]:not(.is-line).is-done .figure__photo:not(:last-child) {
+button.figure:not(.is-line).is-done .figure__photo:not(:last-child) {
   transition-delay: 0s;
 }
 
@@ -111,18 +131,24 @@ button.figure .figure__photo {
   color: var(--ink);
 }
 
+@media (max-width: 720px) {
+  .figure__edge path {
+    stroke-width: 11.5; /* 小さく出るぶん、すこし太く */
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .figure__photo,
-  .figure__in,
-  .figure__in .figure__photo {
+  .figure .figure__photo,
+  .figure .figure__in,
+  .figure .figure__man {
     transition: none;
   }
 
-  .figure.is-on .figure__photo:not(:last-child) {
-    transition-delay: 0s;
+  button.figure.is-on .figure__photo:not(:last-child) {
+    transition: none;
   }
 
-  .figure.is-on .figure__line path {
+  .figure.is-on :is(.figure__line, .figure__edge) path {
     animation-delay: 0s;
   }
 }

@@ -55,17 +55,19 @@
   font-style: normal;
 }
 
-/* 札は、数字のうしろの1枚。返るのは札だけで、数字は動かない（parts.js の roll） */
+/* 札は、数字のうしろの1枚。返るのは札だけで、数字は動かない（parts.js の roll）
+   z-index: -1 で敷くと、Safari ではページ全体が別の層に分かれて重くなるので、数字のほうを上げる */
 .flips i::before {
   content: '';
   position: absolute;
-  z-index: -1;
   inset: 0;
   border-radius: 0.15em;
   background: var(--flip, var(--ink));
 }
 
 .flips u {
+  position: relative;
+  z-index: 1;
   display: block;
   text-decoration: none;
 }
@@ -73,6 +75,7 @@
 .flips i::after {
   content: '';
   position: absolute;
+  z-index: 1;
   inset: calc(50% - 0.015em) 0 auto;
   height: max(1px, 0.03em); /* 細くして、数字の線を隠さない */
   background: var(--flip, var(--ink));

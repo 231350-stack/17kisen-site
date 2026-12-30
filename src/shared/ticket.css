@@ -31,7 +31,7 @@
   width: var(--tw);
   height: 100%;
   overflow: hidden;
-  border-right: var(--edge) dashed var(--ink);
+  border-right: 2px dashed var(--ink); /* 太さは整数で。2.5px だと、Safari では点線の最初の1つしか出ない */
   border-radius: calc(0.64em - var(--edge)) 0 0 calc(0.64em - var(--edge));
   background: var(--paper);
 }

@@ -7,11 +7,13 @@ import './world.css';
 import { MEMBERS, LINE, findMember, stationName } from '../data/members.js';
 import { mountKaeri } from '../quiz/kaeri.js';
 import { openDoors, shutDoors } from '../shared/doors.js';
+import { showText } from '../shared/fonts.js';
 import { loadStamps, saveStamps } from '../shared/stamps.js';
 import { mountTicket, nearest, setNearest } from '../shared/ticket.js';
 import { mountGuide } from './guide.js';
 import { waitForFonts, headmarkTexture } from './textures.js';
 import { buildWorld } from './build.js';
+import { createPace } from './pace.js';
 import { mountPeople } from './people.js';
 import { BALLOON_TEXT, createBalloon } from './balloon.js';
 import { createInkRenderer } from './post.js';
@@ -31,10 +33,25 @@ const DRIVE = {
 };
 
 async function start() {
-  await waitForFonts(BALLOON_TEXT);
+  // 入口の切符は2つ：町の下と、最初の画面（町へ行く前にもできる。やめると、最初の画面に戻る）
+  const tickets = [$('btnFind'), $('gateFind')].map(mountTicket);
+  for (const t of tickets) t.update();
+  if (nearest()) $('boardText').textContent = '最寄駅から乗車する';
+  // 町ができる前に押されたボタンは、できてから動かす
+  const early = [];
+  const hold = (e) => early.push(e.currentTarget);
+  for (const id of ['board', 'gateFind']) $(id).addEventListener('click', hold);
+
+  // 先に入口の文字を出してから、町を組み立てる（組み立てている間は、画面が止まる）
+  const text = showText();
+  await Promise.all([text, waitForFonts(BALLOON_TEXT)]);
+  await new Promise((r) => {
+    requestAnimationFrame(() => requestAnimationFrame(r));
+    setTimeout(r, 300); // うしろのタブでは描く番が来ないので、時間でも進める
+  });
 
   const canvas = $('scene');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false }); // ふちをなめらかにするのは post.js の絵のほうで。画面には、できた絵を1枚はるだけ
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -385,11 +402,7 @@ async function start() {
       leave(member);
     },
   });
-  // 入口の切符は2つ：町の下と、最初の画面（町へ行く前にもできる。やめると、最初の画面に戻る）
-  const tickets = [$('btnFind'), $('gateFind')].map((el) => {
-    el.addEventListener('click', () => kaeri.open());
-    return mountTicket(el);
-  });
+  for (const id of ['btnFind', 'gateFind']) $(id).addEventListener('click', () => kaeri.open());
   // 診断で分かった最寄駅を、切符・風船・「降りる」の印に入れる。乗る前なら、その駅から始める
   function showNearest() {
     const m = nearest();
@@ -497,15 +510,28 @@ async function start() {
   }
 
   // ── ループ ──
+  ink.warm();
+  town.ready.then(() => ink.warm()); // キャラクターは、あとから届く
+  let boarded = false; // 診断の車内を、もう描いたか
+  const pace = createPace((r) => {
+    if (r) {
+      renderer.setPixelRatio(r);
+      resize();
+    }
+    return renderer.getPixelRatio();
+  });
   const timer = new THREE.Timer();
   timer.connect(document);
   renderer.setAnimationLoop((t) => {
+    pace(t);
     timer.update(t);
     const dt = Math.min(timer.getDelta(), 1 / 20);
     const time = timer.getElapsed();
     // 診断の間は、車内のほうだけを描く
     if (kaeri.on) {
       kaeri.tick(dt, time);
+      if (!boarded) ink.warm(kaeri.scene, kaeri.camera); // ドアが閉まっている間に済む
+      boarded = true;
       ink.render(time, kaeri.scene, kaeri.camera, kaeri.line);
       return;
     }
@@ -520,10 +546,12 @@ async function start() {
     ink.render(time);
   });
 
+  requestAnimationFrame(() => requestAnimationFrame(() => canvas.classList.add('is-drawn')));
+
   if (kind === 'shindan') kaeri.open(true);
 
   // 駅から戻ってきたら、最初の絵が出てからドアを開ける。開いたら、その駅とスタンプの点が弾む
-  openDoors().then((opened) => {
+  openDoors(text).then((opened) => {
     if (kind === 'shindan') return;
     if (startSt) setTimeout(guide.back, 900);
     if (!opened || !state.at) return;
@@ -532,6 +560,9 @@ async function start() {
       hopDot(state.at.member);
     }, 300);
   });
+
+  for (const id of ['board', 'gateFind']) $(id).removeEventListener('click', hold);
+  early[0]?.click();
 
   // 確認用（ブラウザの開発ツールから触れる）
   window.__kisen = { state, stations, renderer, scene, camera, step, placeTrain, updateCamera, ink, goTo, goStep, world, town, balloon, kaeri };

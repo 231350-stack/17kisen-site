@@ -59,15 +59,15 @@ export async function throughDoors(color, swap) {
   whenDone(d.lastElementChild, () => d.remove(), 1400);
 }
 
-// 移ったあとのページ：中身が描けてから開く（3D は最初の絵が出てから呼ぶ）。開き始めたら返る
-export async function openDoors() {
+// 移ったあとのページ：中身が描けて、文字の書体がそろってから開く（3D は最初の絵が出てから呼ぶ）。開き始めたら返る
+export async function openDoors(text) {
   try {
     sessionStorage.removeItem(KEY);
   } catch {}
   const d = document.getElementById('doorset');
   const root = document.documentElement.dataset;
   if (!d || !('door' in root)) return false;
-  await Promise.race([document.fonts.ready, wait(1800)]);
+  await Promise.race([text, wait(1800)]);
   await frames(2);
   d.classList.add('is-opening');
   whenDone(

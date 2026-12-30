@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────
 import * as THREE from 'three';
 import rough from 'roughjs';
+import { hasFont, loadFont } from '../shared/fonts.js';
 import { LINE, stationName, neighbors, MEMBERS } from '../data/members.js';
 
 const INK = '#3A3142';
@@ -11,7 +12,7 @@ const PAPER = '#F6ECDC';
 const DISPLAY = '"Dela Gothic One", "Zen Kaku Gothic New", sans-serif';
 const NUM = '"Bricolage Grotesque", "Zen Kaku Gothic New", sans-serif';
 const LINE_ANALOG = '#F05020'; // 路線カラーを少しくすませた色
-const LINES = import.meta.glob('../data/lines/*.svg', { query: '?raw', import: 'default' }); // 写真をなぞった線画
+const LINES = import.meta.glob('../data/{edges,lines}/*.svg', { query: '?raw', import: 'default' }); // 体のふちの線（edges）と、写真をなぞった線画（lines）
 
 // 日本語フォントは文字ごとに分割されて届くので、3Dに描く文字をまとめて先に読み込む
 export async function waitForFonts(more = '') {
@@ -20,7 +21,7 @@ export async function waitForFonts(more = '') {
     `40px ${DISPLAY.split(',')[0]}`,
     `800 40px ${NUM.split(',')[0]}`,
     `700 40px "Zen Kaku Gothic New"`,
-  ].map((f) => document.fonts.load(f, text));
+  ].map((f) => loadFont(f, text));
   await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, 4000))]);
 }
 
@@ -180,7 +181,7 @@ export function boardTexture(member, renderer, onUpdate) {
 
   const tex = toTexture(c, renderer);
 
-  // 写真：背景を切り抜いたもの（cutout）は、その人の色の上に、頭が上に来るように置いて、なぞった線画を重ねる。ふつうの写真は、枠いっぱいに出す
+  // 写真：背景を切り抜いたもの（cutout）は、その人の色の上に、頭が上に来るように置いて、線を重ねる。ふつうの写真は、枠いっぱいに出す
   if (member.photo) {
     const load = (src) =>
       new Promise((ok, ng) => {
@@ -190,8 +191,8 @@ export function boardTexture(member, renderer, onUpdate) {
         img.src = src;
       });
     const lines = member.cutout
-      ? LINES[`../data/lines/${member.no}.svg`]?.().then((svg) =>
-          load(`data:image/svg+xml,${encodeURIComponent(svg.replace('<svg', '<svg width="804" height="1776"').replaceAll('currentColor', '#fffaf1'))}`),
+      ? (LINES[`../data/lines/${member.no}.svg`] || LINES[`../data/edges/${member.no}.svg`])?.().then((svg) =>
+          load(`data:image/svg+xml,${encodeURIComponent(svg.replace(/viewBox="0 0 (\S+) (\S+)"/, 'width="$1" height="$2" $&').replaceAll('currentColor', '#fffaf1').replace('stroke-width="9.6"', 'stroke-width="17"'))}`),
         )
       : null;
     Promise.all([load(`${import.meta.env.BASE_URL}members/${member.photo}`), lines])
@@ -244,8 +245,8 @@ export function headmarkTexture(renderer) {
   const tex = toTexture(c, renderer);
   // 日本語の書体は字ごとに分けて読み込まれるので、まだの字があれば読み込んでから描き直す
   const font = `26px ${DISPLAY}`;
-  if (!document.fonts.check(font, TEXT))
-    document.fonts.load(font, TEXT).then(() => {
+  if (!hasFont(font, TEXT))
+    loadFont(font, TEXT).then(() => {
       draw();
       tex.needsUpdate = true;
     });

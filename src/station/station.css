@@ -23,10 +23,20 @@ body.station.is-ready {
 }
 
 /* iPhone の Safari は、画面の端に触れている固定の要素があると、画面の上下の帯の色を最初の1回しか見ない。
-   紙のざらつきを端から少し離して、駅を移っても、帯がその駅の色になるようにする。切れ目が見えないように、端へ向けて薄くする */
+   紙のざらつきを端から少し離して、駅を移っても、帯がその駅の色になるようにする。切れ目が見えないように、端へ向けて薄くする
+   薄くするのは中の1枚（::before）で：.grain そのものに mask をかけると、画面全体を毎コマ重ね直すことになって、重い */
 @supports (-webkit-touch-callout: none) {
   body.station .grain {
-    inset: 6px 0;
+    top: 6px;
+    height: calc(100svh - 12px);
+    background: none;
+  }
+
+  body.station .grain::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--grain);
     mask: linear-gradient(#0000, #000 60px calc(100% - 60px), #0000);
   }
 }
@@ -170,6 +180,9 @@ body.station.is-ready {
   margin-top: 96px;
   transform-origin: 50% -90px;
   animation: swing 5.5s ease-in-out infinite;
+  /* 見えない余白。影の端が、描く範囲の端にちょうど重なっていると、Safari ではゆれる間、縁が階段状にちらつく */
+  outline: 1px solid transparent;
+  outline-offset: 14px;
 }
 
 .is-leaving .sign {

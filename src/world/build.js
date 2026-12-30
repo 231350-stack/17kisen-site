@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { LINE, MEMBERS } from '../data/members.js';
 import { signTexture, boardTexture, lineMarkTexture, plateTexture, skyTexture } from './textures.js';
+import { melt } from './merge.js';
 
 // アナログっぽい、少しくすんだ色
 export const PALETTE = {
@@ -70,6 +71,10 @@ export function mesh(geo, color, { shadow = true, receive = true } = {}) {
   m.receiveShadow = receive;
   return m;
 }
+
+// いつも一緒に動く部品を、1つの物にまとめる（描く回数を減らして、スマホでも滑らかに動くようにする）
+const painted = toonLike({ vertexColors: true });
+export const solid = (group, options) => melt(group, painted, options);
 
 // 決まった順番の乱数（毎回同じ街になる）
 function seeded(seed) {
@@ -213,7 +218,7 @@ function buildIsland(scene) {
     island.add(ring);
   }
 
-  scene.add(island);
+  scene.add(solid(island));
 }
 
 // ── 線路 ──
@@ -245,7 +250,7 @@ function buildTrack(scene, curve) {
     rail.position.y = 0.24;
     group.add(rail);
   }
-  scene.add(group);
+  scene.add(solid(group));
 }
 
 // ── 電柱と電線（線路の外側に沿って） ──
@@ -271,7 +276,7 @@ function buildPoles(scene, curve) {
     tops.push(new THREE.Vector3(p.x, 3.35, p.z));
   }
   // 電線：少したるませる
-  const wireMat = new THREE.LineBasicMaterial({ color: PALETTE.ink, transparent: true, opacity: 0.75 });
+  const wires = [];
   for (let i = 0; i < tops.length; i++) {
     const a = tops[i];
     const b = tops[(i + 1) % tops.length];
@@ -279,9 +284,15 @@ function buildPoles(scene, curve) {
     const mid = a.clone().lerp(b, 0.5);
     mid.y -= 0.45;
     const pts = new THREE.QuadraticBezierCurve3(a, mid, b).getPoints(10);
-    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
+    for (let k = 1; k < pts.length; k++) wires.push(pts[k - 1], pts[k]);
   }
-  scene.add(group);
+  group.add(
+    new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(wires),
+      new THREE.LineBasicMaterial({ color: PALETTE.ink, transparent: true, opacity: 0.75 }),
+    ),
+  );
+  scene.add(solid(group));
 }
 
 // ── 駅 ──
@@ -388,7 +399,7 @@ function buildStations(scene, curve, renderer) {
     lamp.position.set(3.0, 0, 0.55);
     g.add(lamp);
 
-    scene.add(g);
+    scene.add(solid(g));
     stations.push({ member: m, index: i, u, s: u * L, group: g, sign, board, tangent: t });
     clickables.push(sign, board);
   });
@@ -477,7 +488,7 @@ function buildCar(kind, renderer) {
     plate.position.set(0, 1.5, 1.37);
     car.add(plate);
   }
-  return car;
+  return solid(car);
 }
 
 function buildTrain(scene, renderer) {
@@ -543,6 +554,7 @@ export function makeTree(s) {
       tree.add(b);
     }
   }
+  solid(tree);
   tree.scale.setScalar(s);
   tree.rotation.y = rand() * Math.PI;
   return tree;
@@ -597,7 +609,7 @@ export function makeHouse(k) {
   sw.rotation.y = Math.PI / 2;
   sw.position.set(w / 2 + 0.01, h * 0.6, 0);
   house.add(sw);
-  return house;
+  return solid(house);
 }
 
 function makeFence(len) {
@@ -733,7 +745,8 @@ function buildScenery(scene, curve, renderer, stations) {
     decor.add(b);
   }
 
-  scene.add(decor);
+  // 弾む家と木は1つずつ。動かない物は、全部で1つ
+  scene.add(solid(decor, { keep: (o) => o.userData.bob }));
 
   // 雲：ぽってりした2階調
   const clouds = new THREE.Group();
@@ -752,7 +765,7 @@ function buildScenery(scene, curve, renderer, stations) {
     cloud.scale.setScalar(1 + rand() * 0.8);
     clouds.add(cloud);
   }
-  scene.add(clouds);
+  scene.add(solid(clouds, { receive: false }));
 
   return { mark, clouds };
 }

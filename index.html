@@ -16,6 +16,9 @@
           }
         } catch {}
       }
+      // 文字は、書体がそろうまで隠しておく（src/shared/fonts.js が出す。動かなくても4秒で出す）
+      document.documentElement.classList.add('is-bare');
+      setTimeout(() => document.documentElement.classList.remove('is-bare'), 4000);
     </script>
     <link rel="stylesheet" href="./src/shared/doors.css" />
     <title>17期線 ─ GMOペパボ 17期</title>

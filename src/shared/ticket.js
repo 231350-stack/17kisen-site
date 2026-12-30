@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────
 import './ticket.css';
 import { MEMBERS, stationName } from '../data/members.js';
+import { textShown } from './fonts.js';
 
 const NEAREST = 'kisen-nearest'; // 診断で分かった最寄駅の番号
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,6 +33,7 @@ export function mountTicket(el) {
   let mine = null;
   let spin = null;
   let seen = false;
+  let shown = null; // いま出している中身
 
   function roll() {
     if (calm || mine || spin || !seen || document.hidden || document.body.matches('.is-kaeri') || getComputedStyle(el).visibility === 'hidden') return;
@@ -43,7 +45,7 @@ export function mountTicket(el) {
   new IntersectionObserver(
     ([e]) => {
       seen = e.isIntersecting;
-      if (seen) setTimeout(roll, 350);
+      if (seen) textShown.then(() => setTimeout(roll, 350));
     },
     { threshold: 0.7 },
   ).observe(el);
@@ -54,6 +56,9 @@ export function mountTicket(el) {
     // いまの結果に合わせて書き直す。here は、いま開いている駅のページの人
     update(here) {
       mine = nearest();
+      const now = `${mine?.no} ${!!mine && mine === here}`;
+      if (now === shown) return; // 同じなら、流れている窓を止めない
+      shown = now;
       el.classList.toggle('is-done', !!mine);
       $('.ticket__win').innerHTML = mine ? `<span>${cell(mine, mine.no)}</span>` : `<span><i></i>${MEMBERS.map((m) => cell(m)).join('')}<i></i></span><u>？</u>`;
       $('small').textContent = !mine ? '気が合うのは誰？' : mine === here ? 'あなたの最寄駅です' : `最寄駅は${stationName(mine)}`;

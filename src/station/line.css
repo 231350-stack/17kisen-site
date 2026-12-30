@@ -356,6 +356,8 @@
   background: #fffaf1;
   box-shadow: 2px 3px 0 var(--ink); /* 薄い紙なので、看板より影を小さく */
   rotate: 1.2deg;
+  outline: 1px solid transparent; /* 見えない余白。傾きながら入ってくる間、縁が階段状にちらつかないように */
+  outline-offset: 6px;
 }
 
 .lticket p {
@@ -557,16 +559,33 @@
   background: #3e3848;
   color: #fffaf1;
   translate: 0 105%;
-  visibility: hidden; /* iPhone の Safari では、画面の下のツールバーの裏まで見えるので、下げるだけではかくれない */
+  opacity: 0;
+  will-change: translate, opacity; /* かくれている間も層を残す（出る瞬間に作ると、1コマおくれる） */
   transition:
     translate 0.5s var(--ease-out),
-    visibility 0s 0.5s;
+    opacity 0s 0.5s;
 }
 
 .lbar.is-on {
   translate: 0 0;
-  visibility: visible;
+  opacity: 1;
   transition: translate 0.5s var(--ease-out);
+}
+
+/* iPhone の Safari では、画面の下のツールバーの裏まで見える。下から滑らせると、出る前のバーがそこに一瞬見えるので、その場で少しだけ上がりながら出す */
+@media (pointer: coarse), (max-width: 720px) {
+  .lbar {
+    translate: 0 14px;
+    transition:
+      translate 0.3s var(--ease-out),
+      opacity 0.16s linear;
+  }
+
+  .lbar.is-on {
+    transition:
+      translate 0.36s var(--ease-out),
+      opacity 0.16s linear;
+  }
 }
 
 .lbar__in {

@@ -5,7 +5,7 @@
 // 2. 「面の向き」と「奥行き」だけの絵をもう1枚描く
 // 3. 向きや奥行きが急に変わる所＝輪郭として、インク色の線を引く
 //    - 線は少しゆらし、ところどころかすれさせる
-//    - 1秒に6回だけゆらぎを変える（手描きアニメの「線のふるえ」）
+//    - 1秒に6回だけゆらぎを変える（手描きアニメの「線のふるえ」）。スマホでは物が小さく写って、同じ動きでも大きくふるえて見えるので、ひかえめに4回
 // 4. 紙のざらつきを重ねる
 // ─────────────────────────────────────────────
 import * as THREE from 'three';
@@ -40,8 +40,15 @@ const frag = /* glsl */ `
   uniform float cameraFar;
   uniform float boil;
   uniform float thickness;
+  uniform float ratio;
+  uniform float sway;
   uniform vec3 inkColor;
   varying vec2 vUv;
+
+  // ゆらぎの細かさ。1440×900 の画面で決めたものを、どの画面でも同じ大きさ（CSS の px）で使う
+  // 画面の割合で決めると、縦長のスマホでは横だけ細かくつぶれて、線がギザギザにふるえる
+  const vec2 WAVE = vec2(1440.0, 900.0) / vec2(2.2, 1.6);
+  const vec2 GAP = vec2(1440.0, 900.0) / vec2(7.0, 5.0);
 
   float depthAt(vec2 uv) {
     float d = texture2D(tDepth, uv).x;
@@ -54,9 +61,11 @@ const frag = /* glsl */ `
   void main() {
     vec2 texel = 1.0 / resolution;
 
+    vec2 at = gl_FragCoord.xy / ratio;
+
     // 線をゆらす（手のぶれ）
-    vec2 w = texture2D(tWobble, vUv * vec2(2.2, 1.6) + boil * 0.371).rg - 0.5;
-    vec2 uv = vUv + w * texel * thickness * 2.2;
+    vec2 w = texture2D(tWobble, at / WAVE + boil * 0.371).rg - 0.5;
+    vec2 uv = vUv + w * texel * thickness * 2.2 * sway;
     vec2 o = texel * thickness;
 
     float d0 = depthAt(uv);
@@ -75,8 +84,8 @@ const frag = /* glsl */ `
     float edge = max(smoothstep(0.55, 0.95, nEdge), smoothstep(0.035, 0.08, dEdge));
 
     // ところどころ、かすれさせる
-    float brk = texture2D(tWobble, vUv * vec2(7.0, 5.0) + boil * 0.53).b;
-    edge *= smoothstep(0.06, 0.32, brk);
+    float brk = texture2D(tWobble, at / GAP + boil * 0.53).b;
+    edge *= mix(1.0, smoothstep(0.06, 0.32, brk), sway);
     // 遠くは線を細く・薄く
     edge *= 1.0 - smoothstep(55.0, 120.0, d0);
 
@@ -118,6 +127,8 @@ export function createInkRenderer(renderer, scene, camera) {
       cameraFar: { value: camera.far },
       boil: { value: 0 },
       thickness: { value: 1.2 * renderer.getPixelRatio() },
+      ratio: { value: renderer.getPixelRatio() },
+      sway: { value: 1 }, // ゆらぎの大きさ（1 がふつう）
       inkColor: { value: new THREE.Color(0x3a3142) },
     },
     depthTest: false,
@@ -132,6 +143,8 @@ export function createInkRenderer(renderer, scene, camera) {
   const plain = [];
   scene.traverse((o) => o.isLine && plain.push(o));
 
+  let beat = 6; // 1秒に何回、ゆらぎを変えるか
+
   renderer.shadowMap.autoUpdate = false;
   const clear = new THREE.Color();
 
@@ -143,12 +156,15 @@ export function createInkRenderer(renderer, scene, camera) {
       colorRT.setSize(size.x, size.y);
       normalRT.setSize(size.x, size.y);
       material.uniforms.resolution.value.copy(size);
-      material.uniforms.thickness.value = 1.2 * renderer.getPixelRatio();
+      material.uniforms.ratio.value = renderer.getPixelRatio();
+      const small = innerWidth < 720;
+      material.uniforms.sway.value = small ? 0.6 : 1;
+      beat = small ? 4 : 6;
     },
-    // 別の場面（診断の電車の中）を描くときは、その場面とカメラを渡す。line は線の太さ（1 がふつう）
-    render(time, view = scene, eye = camera, line = 1) {
+    // 別の場面（診断の電車の中）を描くときは、その場面とカメラを渡す。line は線の太さ（1 がふつう）。dry なら、画面には出さない
+    render(time, view = scene, eye = camera, line = 1, dry = false) {
       material.uniforms.thickness.value = 1.2 * renderer.getPixelRatio() * line;
-      material.uniforms.boil.value = Math.floor(time * 6) / 6;
+      material.uniforms.boil.value = Math.floor(time * beat) / 6;
       material.uniforms.cameraNear.value = eye.near;
       material.uniforms.cameraFar.value = eye.far;
 
@@ -171,7 +187,19 @@ export function createInkRenderer(renderer, scene, camera) {
       renderer.setClearColor(clear, alpha);
 
       renderer.setRenderTarget(null);
-      renderer.render(quadScene, quadCam);
+      if (!dry) renderer.render(quadScene, quadCam);
+    },
+    // 画面の外の物や、隠れている物まで、全部を1回だけ描いておく。
+    // はじめて画面に入ったときに絵や形を読み込むと、そこで動きが止まる（スマホでは目に見えるほど長い）
+    warm(view = scene, eye = camera) {
+      const was = [];
+      view.traverse((o) => {
+        was.push([o, o.visible, o.frustumCulled]);
+        o.visible = true;
+        o.frustumCulled = false;
+      });
+      this.render(0, view, eye, 1, true);
+      for (const [o, visible, frustumCulled] of was) Object.assign(o, { visible, frustumCulled });
     },
   };
 }

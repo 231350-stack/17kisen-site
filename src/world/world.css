@@ -15,6 +15,14 @@ body.world {
   height: 100%;
   display: block;
   outline: none;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+/* 最初の絵ができたら、ふわっと出す。ドアが閉まっている間にできたときは、そのまま */
+#scene.is-drawn,
+html[data-door] #scene {
+  opacity: 1;
 }
 
 /* ── 乗車前の画面 ── */
@@ -37,6 +45,22 @@ body.world {
   display: grid;
   justify-items: center;
   text-align: center;
+}
+
+/* 書体がそろうまでは丸だけを出しておいて、文字とボタンは、そろってからまとめて出す（shared/fonts.js） */
+.gate__inner > :not(.gate__mark) {
+  animation: gateIn 0.4s var(--ease-out) backwards;
+}
+
+html.is-bare .gate__inner > :not(.gate__mark) {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes gateIn {
+  from {
+    opacity: 0;
+  }
 }
 
 .gate__mark {
@@ -83,8 +107,10 @@ body.world {
   rotate: -1.4deg;
 }
 
+/* 中身ができるまでは、場所だけ取っておく（あとから入って、上の丸がずれないように） */
 .gate__find:not(.ticket) {
-  visibility: hidden; /* 中身ができるまで */
+  height: var(--th);
+  visibility: hidden;
 }
 
 /* 押せるもののしぐさ：切符と、運転の矢印 */

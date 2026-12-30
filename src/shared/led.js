@@ -2,6 +2,7 @@
 // 電光表示：16ドットの書体で小さく描いた文字を、1ドットずつ光らせる
 // canvas は飾りなので、読み上げ用の文字は使う側で別に置く
 // ─────────────────────────────────────────────
+import { hasFont, loadFont } from './fonts.js';
 import { chunks, esc, phrase } from './text.js';
 
 export const LED = { orange: '#ff9a2e', green: '#6dff6a', red: '#ff5522', off: 'rgba(246, 236, 220, 0.1)' };
@@ -14,7 +15,7 @@ const scratch = document.createElement('canvas');
 const sx = scratch.getContext('2d', { willReadFrequently: true });
 
 // その文字の書体が届くまで待つ（届かなくても先へ進む）
-const ready = (text) => (document.fonts.check(FONT, text) ? { then: (f) => f() } : document.fonts.load(FONT, text).catch(() => {}));
+const ready = (text) => (hasFont(FONT, text) ? { then: (f) => f() } : loadFont(FONT, text));
 
 const widthOf = (text, space) => {
   sx.font = FONT;
@@ -79,7 +80,7 @@ function glyph(ch) {
     if (lit.includes(true)) cols = [...cols.slice(lit.indexOf(true), lit.lastIndexOf(true) + 1), []];
   }
   const out = { cols };
-  if (document.fonts.check(FONT, ch)) glyphs.set(ch, out);
+  if (hasFont(FONT, ch)) glyphs.set(ch, out);
   return out;
 }
 
@@ -287,7 +288,7 @@ export function newsBoard(m) {
     el,
     // 画面に置いてから呼ぶ
     async start() {
-      await document.fonts.load(FONT, m.news.good + m.news.bad).catch(() => {});
+      await loadFont(FONT, m.news.good + m.news.bad);
       if (!el.isConnected) return;
       leds = canvases.map((c) => new Led(c, { gap: 5, mid: true }));
       let w = 0;

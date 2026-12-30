@@ -7,7 +7,7 @@
   --lw: 30px; /* 線の太さ */
   --y: calc(44px + var(--r) / 2); /* 線の高さ */
   position: relative;
-  isolation: isolate;
+  z-index: 1; /* 下の路線より後に描く。先に描くと、線がのびる間、Safari が下のページ全体を何枚もの層に分けて、スクロールがカクつく */
   padding: 44px 0 52px;
   color: var(--ink);
 }

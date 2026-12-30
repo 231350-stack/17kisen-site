@@ -70,6 +70,7 @@ station.html          駅のページ（メンバー紹介）
 src/data/members.js   12人のデータ（ここを書き換える）
 src/data/quiz.js      最寄駅診断の質問
 src/data/chara/       町を歩くキャラクターの形（やまちゃんのデータを軽くしたもの）
+src/data/edges/       写真の、体のふちに引く線（番号.svg。なくてもよい）
 src/data/lines/       写真をなぞった線画（番号.svg。なくてもよい）
 src/world/            3Dの世界のプログラム
 src/quiz/             最寄駅診断のプログラムと見た目

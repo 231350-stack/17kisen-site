@@ -2,10 +2,19 @@
 .ltrack {
   position: absolute;
   z-index: 1;
-  inset: 0;
+  inset: 0 0 auto;
   width: 100%;
-  height: 100%;
   overflow: visible;
+  pointer-events: none;
+}
+
+/* 最後にまっすぐ下りるところ */
+.ltrack__down {
+  position: absolute;
+  z-index: 1;
+  width: var(--w);
+  margin-left: calc(var(--w) / -2);
+  background: var(--c);
   pointer-events: none;
 }
 

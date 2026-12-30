@@ -14,6 +14,7 @@
 // ─────────────────────────────────────────────
 import './line.css';
 import './stops.css';
+import { loadFont } from '../shared/fonts.js';
 import { Led, LED, newsBoard, dotsOf } from '../shared/led.js';
 import { chunks, esc, soft, phrase, stress, marked, kuten, onFonts } from '../shared/text.js';
 import { icon, iconFor } from '../shared/icons.js';
@@ -185,10 +186,21 @@ export function build(m, ctx) {
   let stopAt = []; // 駅ごとの、線の上の道のり
   let leaveAt = []; // その駅を離れたことにする道のり
   let turnAt = []; // 電車が、その駅へ動き出す高さ（路線の上端から）
+  let spotY = []; // 駅の丸の高さ（路線の上端から）
   let top = 0; // 路線の上端（画面の上から）
+  let routeY = 0; // 路線の上端（ページの上から）
+  let endY = 0; // 終点のホームの上端（路線の上端から）
+  // 出てくる動きで傾いている物でもずれないように、置いてある場所で計る
+  const pageY = (n) => {
+    let y = 0;
+    for (let q = n; q; q = q.offsetParent) y += q.offsetTop;
+    return y;
+  };
   function lay() {
     const r = route.getBoundingClientRect();
-    top = r.top;
+    routeY = pageY(route);
+    endY = pageY(end) - routeY;
+    top = routeY - scrollY;
     const num = (name) => parseFloat(getComputedStyle(root).getPropertyValue(name));
     const [w, turn, enter, row] = ['--w', '--turn', '--in', '--row'].map(num);
     const half = w / 2;
@@ -216,6 +228,7 @@ export function build(m, ctx) {
     // はじめは、出身の駅の手前で待つ
     stop0 = (row ? rail.geo.near(x - turn, enter) : rail.geo.near(...spot[0]) - num('--sr') / 2) - rail.size * (row ? 0.8 : 1.6);
     stopAt = spot.map(([px, py]) => rail.geo.near(px, py));
+    spotY = spot.map(([, py]) => py);
     // 小さい駅は、丸を通りすぎたら。大きい駅は、写真や乗車券まで読み終わったら
     leaveAt = marks.map((n, i) => {
       const scene = n.matches('.lbig') && (n.parentElement.querySelector('.ljoin') || n.parentElement);
@@ -226,6 +239,9 @@ export function build(m, ctx) {
   }
 
   // ── 線の上の電車：読んでいる駅まで走って、そこで待つ ──
+  // 指で送る画面では、ページを送るのはブラウザの描画の仕組みで、プログラムの番は1〜2コマあとに来る。
+  // 指の動きに電車を合わせると、そのずれで小さくふるえるので、電車は駅から駅へ、自分の速さで走る（スクロールの間も、描画の仕組みだけで動く）
+  const touch = matchMedia('(pointer: coarse), (max-width: 720px)');
   let s = null; // いまの道のり（まん中の車両）
   let v = 0;
   let now = -1; // いま、いる駅（走っているあいだは、最後に通った駅）
@@ -233,31 +249,51 @@ export function build(m, ctx) {
   let seen = -2;
   let raf = 0;
   let last = 0;
-  // 読んでいる駅で待つ。その駅が画面の上へ行ってしまったら、読んでいる所についてくる
+  let goalAt = null; // run で向かっているところ
+  // 読んでいる駅で待つ。マウスの画面では、その駅が画面の上へ行ってしまったら、読んでいる所についてくる
   function aim() {
     const h = innerHeight;
     let i = -1;
     while (i < turnAt.length - 1 && turnAt[i + 1] + top <= h * 0.56) i++;
     const hold = i < 0 ? stop0 : stopAt[i];
+    if (touch.matches) return hold;
     const next = i < stopAt.length - 1 ? stopAt[i + 1] - rail.size * 3.4 : hold;
     return clamp(rail.geo.down(h * 0.22 - top), hold, Math.max(hold, i < 0 ? hold : next));
+  }
+  // dt 秒あとの [道のり, 速さ]。近づくほどゆっくりになって、駅で止まる
+  function drive(s, v, to, dt) {
+    const gap = to - s;
+    const cap = Math.max(innerWidth > 720 ? 1900 : 950, Math.abs(gap) * 1.9);
+    v += (clamp(gap * 4.4, -cap, cap) - v) * (1 - Math.exp(-dt * 17));
+    s += v * dt;
+    return Math.abs(to - s) < 0.6 && Math.abs(v) < 12 ? [to, 0] : [s, v];
   }
   function frame(t) {
     raf = 0;
     const dt = clamp((t - last) / 1000, 0.004, 0.05);
     last = t;
-    top = route.getBoundingClientRect().top;
+    top = routeY - scrollY;
     const to = aim();
     const was = s ?? to;
-    if (s === null || reduce) [s, v] = [to, 0];
-    else {
-      const gap = to - s;
-      const cap = Math.max(innerWidth > 720 ? 1900 : 950, Math.abs(gap) * 1.9);
-      v += (clamp(gap * 4.4, -cap, cap) - v) * (1 - Math.exp(-dt * 17));
-      s += v * dt;
-      if (Math.abs(to - s) < 0.6 && Math.abs(v) < 12) [s, v] = [to, 0];
+    if (s === null || reduce) {
+      [s, v] = [to, 0];
+      rail.place(s, v);
+      goalAt = to;
+    } else if (touch.matches) {
+      if (v || s !== goalAt) [s, v] = rail.now() ?? [s, v];
+      if (goalAt !== to) {
+        // 行き先が決まった。いまの速さのまま、そこまでの走り方を全部決めて走り出す
+        const way = [[s, v]];
+        for (let [p, u] = way[0]; p !== to || u; way.push([p, u])) [p, u] = way.length > 900 ? [to, 0] : drive(p, u, to, 1 / 60);
+        if (way.length > 1) rail.run(way);
+        else rail.place(to, 0);
+        goalAt = to;
+      }
+    } else {
+      [s, v] = drive(s, v, to, dt);
+      rail.place(s, v);
+      goalAt = null;
     }
-    rail.place(s, v);
     cast.pass(was, s);
     const i = upTo(s);
     let goal = upTo(to);
@@ -265,8 +301,10 @@ export function build(m, ctx) {
     if (i !== now || (i === goal) !== stay) {
       now = i;
       stay = i === goal;
+      const y = i < 0 ? 0 : spotY[i] + top;
+      const inView = y > -160 && y < innerHeight + 60;
       marks.forEach((n, k) => {
-        n.classList.toggle('is-hit', k === i); // 着いたときも、通りすぎるときも、はずむ
+        n.classList.toggle('is-hit', k === i && inView); // 着いたときも、通りすぎるときも、はずむ（画面の外の駅は、そのまま）
         n.classList.toggle('is-now', k === i && stay); // 黄色は、止まっているあいだだけ
       });
     }
@@ -297,12 +335,7 @@ export function build(m, ctx) {
   bar.setAttribute('aria-label', 'このページの案内');
   bar.inert = true;
   document.body.append(bar);
-  // 出てくる動きで傾いている看板でも、止まる位置がずれないように、置いてある場所で計る
-  const jump = (n, gap = 0) => {
-    let y = -gap;
-    for (let q = n; q; q = q.offsetParent) y += q.offsetTop;
-    scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
-  };
+  const jump = (n, gap = 0) => scrollTo({ top: pageY(n) - gap, behavior: reduce ? 'auto' : 'smooth' });
   bar.querySelector('.lbar__map').addEventListener('click', () => jump(map.el, 12));
   bar.firstElementChild.addEventListener('click', () => bar.classList.contains('is-end') && jump(end, 24));
   map.el.querySelectorAll('[data-to]').forEach((a) =>
@@ -324,7 +357,7 @@ export function build(m, ctx) {
   function announce(k) {
     const h = innerHeight;
     // 路線図を過ぎてから、終点のホームが見えるまで出す
-    const show = !!led && top < h * 0.35 && end.getBoundingClientRect().top > h * 0.72;
+    const show = !!led && top < h * 0.35 && top + endY > h * 0.72;
     if (show !== showing) {
       showing = show;
       bar.classList.toggle('is-on', show);
@@ -358,6 +391,7 @@ export function build(m, ctx) {
       map.fit();
     }
     lay();
+    goalAt = null; // 線の形が変わったので、走り方も決め直す
     if (turned) s = null; // 幅が変わったら、電車は走らせずに置き直す
     wake();
   }
@@ -394,27 +428,31 @@ export function build(m, ctx) {
       stopReveal = reveal(root, [...opens, news.el, end], first, after);
       ro.observe(root);
       on(window, 'scroll', wake, { passive: true });
-      on(window, 'resize', () => {
+      // 高さだけが変わったとき（スマホのアドレスバーの出入り）は、並びが変わらないので、組み直さない
+      const page = document.documentElement;
+      let was = page.clientWidth;
+      const wider = (fn) => () => (page.clientWidth !== was ? fn() : touch.matches ? wake() : layout());
+      on(window, 'resize', wider(() => {
         layout(true);
         led?.fit();
         shown = lit = '';
-      });
-      off.push(onFonts(() => layout(true)), afterResize(() => layout(true)));
+      }));
+      off.push(onFonts(() => layout(true)), afterResize(wider(() => {
+        was = page.clientWidth;
+        layout(true);
+      })));
       news.start();
-      document.fonts
-        .load("16px 'DotGothic16'", LIST.map((q) => q.mini).join('') + BELOW)
-        .catch(() => {})
-        .then(() => {
-          if (dead) return;
-          // どの駅名も、流さずに入りきる大きさにする（細いスマホでは、点を少し小さく）
-          const canvas = bar.querySelector('canvas');
-          const dpr = Math.min(devicePixelRatio || 1, 3);
-          const need = Math.max(...[...LIST.map((q) => q.mini), BELOW].map(dotsOf));
-          const pitch = Math.min(innerWidth <= 720 ? 1.67 : 1.6, Math.floor((canvas.clientWidth * dpr) / need) / dpr);
-          led = new Led(canvas, { pitch, speed: 60 });
-          shown = lit = '';
-          wake();
-        });
+      loadFont("16px 'DotGothic16'", LIST.map((q) => q.mini).join('') + BELOW).then(() => {
+        if (dead) return;
+        // どの駅名も、流さずに入りきる大きさにする（細いスマホでは、点を少し小さく）
+        const canvas = bar.querySelector('canvas');
+        const dpr = Math.min(devicePixelRatio || 1, 3);
+        const need = Math.max(...[...LIST.map((q) => q.mini), BELOW].map(dotsOf));
+        const pitch = Math.min(innerWidth <= 720 ? 1.67 : 1.6, Math.floor((canvas.clientWidth * dpr) / need) / dpr);
+        led = new Led(canvas, { pitch, speed: 60 });
+        shown = lit = '';
+        wake();
+      });
     },
     stop() {
       dead = true;

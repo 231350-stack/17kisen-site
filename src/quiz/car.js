@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MEMBERS } from '../data/members.js';
-import { PALETTE, toon, mesh, makeTree, makeHouse } from '../world/build.js';
+import { PALETTE, toon, mesh, solid, makeTree, makeHouse } from '../world/build.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -70,8 +70,8 @@ function pawn(color) {
     e.position.x = x;
     eyes.add(e);
   }
-  soft.add(mesh(BODY, color), head, eyes);
-  g.add(soft);
+  soft.add(mesh(BODY, color), head, solid(eyes));
+  g.add(solid(soft, { keep: (o) => o === eyes }));
   return { g, soft, eyes };
 }
 
@@ -184,7 +184,9 @@ function buildCar() {
     g.add(box(5.2, 1.35, 0.2, 0xf4ead8, 0, 0.8, z * 4.45, { r: 0.06 }));
     g.add(box(5.2, 0.24, 0.06, 0xff5522, 0, 0.5, z * 4.57, { shadow: false }));
   }
-  return { g, doors, seats };
+  // 開くドアと、色が変わる席は、1つずつ
+  const live = new Set([...doors.map((q) => q.d), ...seats.flat().map((q) => q.m)]);
+  return { g: solid(g, { keep: (o) => live.has(o) }), doors, seats };
 }
 
 // ── 線路・草・木・家：手前へ流れて、見えなくなったら奥へ戻る ──
@@ -193,8 +195,10 @@ function buildGround(scene) {
   const grass = mesh(new THREE.PlaneGeometry(120, 120), PALETTE.grass, { shadow: false });
   grass.rotation.x = -Math.PI / 2;
   grass.position.y = -0.62;
-  scene.add(grass, box(5.6, 0.1, 90, PALETTE.ballast, 0, -0.56, 0, { shadow: false }));
-  for (const x of [-1.5, 1.5]) scene.add(box(0.16, 0.16, 90, PALETTE.rail, x, -0.36, 0, { shadow: false }));
+  const bed = new THREE.Group();
+  bed.add(grass, box(5.6, 0.1, 90, PALETTE.ballast, 0, -0.56, 0, { shadow: false }));
+  for (const x of [-1.5, 1.5]) bed.add(box(0.16, 0.16, 90, PALETTE.rail, x, -0.36, 0, { shadow: false }));
+  scene.add(solid(bed));
 
   const n = 64;
   const ties = new THREE.InstancedMesh(new THREE.BoxGeometry(4.6, 0.12, 0.34), toon(PALETTE.tie), n);
@@ -267,6 +271,7 @@ function buildPlatform() {
   const lamp = mesh(new THREE.SphereGeometry(0.3, 16, 12), 0xfff1c2, { shadow: false });
   lamp.position.set(x + 1.5, 3.7, 0.2);
   g.add(post, lamp);
+  solid(g, { keep: (o) => tint.includes(o) }); // 色が変わるベンチは、1つずつ
   g.visible = false;
   return { g, tint };
 }

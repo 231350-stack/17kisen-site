@@ -10,6 +10,7 @@ import { mountBackdrop } from './backdrop.js';
 import { transferRide } from './transfer.js';
 import { build } from './line.js';
 import { shutDoors, openDoors } from '../shared/doors.js';
+import { loadFont, showText, styled, textShown } from '../shared/fonts.js';
 import { loadStamps, saveStamps } from '../shared/stamps.js';
 import { mountTicket } from '../shared/ticket.js';
 import { LINE, MEMBERS, stationName, stationId, neighbors } from '../data/members.js';
@@ -189,6 +190,8 @@ function render(fromSwitch = false) {
 
   renderStamp(m, fromSwitch);
   renderLine(m);
+  // となりの駅へ移ったとき、駅名と見出しがすぐ正しい書体で出るように、先に読んでおく
+  textShown.then(() => loadFont("16px 'Dela Gothic One'", prev.name + prev.catch + next.name + next.catch));
 }
 
 // 路線を作り直す。駅名標と写真は使い回して、路線の始発（ホーム）に入れる
@@ -285,7 +288,9 @@ for (const a of [$('ride'), $('backToMap'), $('shindan')]) {
   });
 }
 
-mountBackdrop(page);
-render();
-requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('is-ready'))); // はじめの色が描かれてから、色の移り変わりを付ける
-openDoors();
+styled.then(() => {
+  mountBackdrop(page);
+  render();
+  requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('is-ready'))); // はじめの色が描かれてから、色の移り変わりを付ける
+  openDoors(showText());
+});

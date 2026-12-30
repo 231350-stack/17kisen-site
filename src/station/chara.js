@@ -167,7 +167,7 @@ export class Chara {
       const k = (this.t - j.back) / (turn * TURN);
       return k < 1 ? this.frame(`turn${side}`, 1 - k - 0.001) : this.end();
     }
-    const tall = this.canvas.clientHeight * this.sheet.tall;
+    const tall = (j.tall ??= this.canvas.clientHeight * this.sheet.tall); // 大きさは、歩き出すときに1回だけ測る
     const step = (tall * j.speed * dt) / 1000;
     const rest = Math.abs(j.to - this.x);
     if (rest <= step) {

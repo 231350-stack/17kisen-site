@@ -402,7 +402,7 @@
 
   .is-in > :is(.ptalk, .pnote, .pxfer) {
     opacity: 1;
-    transform: perspective(1400px) rotateY(0deg);
+    transform: none; /* 開いたあとは、立体の層を残さない（文字がにじまないように） */
     transition:
       transform 0.75s cubic-bezier(0.2, 1.2, 0.35, 1) 0.45s,
       opacity 0.05s 0.45s;

@@ -1,18 +1,21 @@
 // ─────────────────────────────────────────────
 // 駅のページの背景：大きく描いた1本の路線（丸が駅、太い線が線路）
-// となりの駅へ移るときは、進む向きへ流れて消え、反対側から入ってくる。下へ読むと、少し遅れてついてくる
+// となりの駅へ移るときは、進む向きへ流れて消え、反対側から入ってくる。下へ読むと、少し遅れてついてくる（マウスの画面だけ）
 // ─────────────────────────────────────────────
 import './backdrop.css';
+
+const TOUCH = matchMedia('(pointer: coarse), (max-width: 720px)').matches;
 
 export function mountBackdrop(page) {
   const bg = document.createElement('div');
   bg.className = 'backdrop';
   bg.setAttribute('aria-hidden', 'true');
-  bg.innerHTML = '<i></i><i></i><i></i><i></i>';
+  // 絵は1画面ぶん。指で送る画面では、ページのはじめと終わりに1枚ずつ置いて、ページと一緒に動かす（backdrop.css）
+  bg.innerHTML = '<div><i></i><i></i><i></i><i></i></div>'.repeat(TOUCH ? 2 : 1);
   document.body.prepend(bg);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   roll(bg, page);
-  follow(bg);
+  if (!TOUCH) follow(bg);
 }
 
 // ページにつく is-leaving / is-entering（main.js の go）に合わせて動かす

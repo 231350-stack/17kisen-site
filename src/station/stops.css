@@ -19,6 +19,8 @@
   display: block;
   padding-top: var(--hang);
   transform-origin: 50% 0;
+  outline: 1px solid transparent; /* 見えない余白。ゆれる間、縁が階段状にちらつかないように（station.css の .sign と同じ） */
+  outline-offset: 12px;
 }
 
 /* つり金具 */
