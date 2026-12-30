@@ -231,14 +231,23 @@ async function go(to, dir, { instant = false } = {}) {
     scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     await wait(420);
   }
-  if (!reduce) {
+  // 「視差効果を減らす」設定では、横へ流さずに、ふわっと替える
+  const fade = (list, duration) => page.animate(list.map((opacity) => ({ opacity })), { duration, easing: 'ease', fill: 'forwards' });
+  const away = reduce && fade([1, 0], 180);
+  if (away) await away.finished;
+  else {
     page.classList.add('is-leaving');
     await wait(320);
   }
   index = target;
   history.replaceState(null, '', `#${MEMBERS[index].no}`);
   render(true);
-  if (!reduce) {
+  if (away) {
+    away.cancel();
+    const back = fade([0, 1], 280);
+    await back.finished;
+    back.cancel();
+  } else {
     page.classList.remove('is-leaving');
     page.classList.add('is-entering');
     void page.offsetWidth;

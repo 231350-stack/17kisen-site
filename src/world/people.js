@@ -199,7 +199,7 @@ class Person {
   }
 }
 
-export function mountPeople({ scene, curve, stations, clickables, ink, calm }) {
+export function mountPeople({ scene, curve, stations, clickables, ink }) {
   const people = [];
   const env = { train: null, camera: null, at: null, to: null, riding: false, tall: false, flash };
 
@@ -220,13 +220,6 @@ export function mountPeople({ scene, curve, stations, clickables, ink, calm }) {
         const p = new Person(st, body, curve);
         body.plain.forEach(ink.skip);
         clickables.push(p.hit);
-        if (calm) {
-          // 動きを減らす設定の人には、駅の前に立っているだけ
-          p.x = MEET.tall.x;
-          p.out = MEET.tall.out;
-          p.place();
-          p.hit.userData.tap = () => {};
-        }
         scene.add(body.group);
         people.push(p);
       }),
@@ -237,12 +230,7 @@ export function mountPeople({ scene, curve, stations, clickables, ink, calm }) {
     ready,
     tick(dt, time, now) {
       Object.assign(env, now);
-      for (const p of people) {
-        if (calm) {
-          const { x, y, z } = p.body.group.position;
-          p.body.group.rotation.set(-0.34, Math.atan2(env.camera.x - x, env.camera.z - z), 0);
-        } else p.tick(dt, time, env);
-      }
+      for (const p of people) p.tick(dt, time, env);
     },
   };
 }

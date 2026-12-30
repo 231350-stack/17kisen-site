@@ -2,10 +2,9 @@
 // 電車のドア：降りるとき・電車に戻るとき・診断に入るときに閉まり、次の場面で開く
 // ページを移るときは、次のページの HTML の head が、閉まったドアを最初の画面から出しておく（doors.css）。
 // そのため、ページが切り替わる瞬間が見えない
-// 「動きを減らす」設定では、ドアを出さずにそのまま移る
+// 「視差効果を減らす」設定では、横にすべらせずに、ふわっと出して消す（doors.css）
 // ─────────────────────────────────────────────
 const KEY = 'kisen-door'; // 閉まったドアの色を、次のページに渡す
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const frames = (n) =>
   new Promise((r) => {
@@ -37,7 +36,6 @@ function shut(color) {
 // 別のページへ移る：ドアが閉まりきって少し間をおいてから移る（ここで、移り先が閉まったドアのまま出る）
 export function shutDoors(color, href) {
   const go = () => (location.href = href);
-  if (reduce) return go();
   if (document.querySelector('.doorset.is-closing')) return;
   try {
     sessionStorage.setItem(KEY, color);
@@ -47,7 +45,6 @@ export function shutDoors(color, href) {
 
 // 同じページの中で場面を替える：ドアが閉まっている間に swap を呼び、最初の絵が出てから開く
 export async function throughDoors(color, swap) {
-  if (reduce) return swap();
   if (document.querySelector('.doorset.is-closing, .doorset.is-opening')) return;
   const d = shut(color);
   d.style.pointerEvents = 'auto';

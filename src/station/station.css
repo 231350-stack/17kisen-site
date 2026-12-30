@@ -199,6 +199,12 @@ body.station.is-ready {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .sign {
+    animation: none;
+  }
+}
+
 @keyframes swing-hard {
   30% {
     rotate: calc(var(--dir, 1) * -4deg);

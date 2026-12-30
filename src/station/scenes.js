@@ -10,7 +10,7 @@
 // 同じ人は、1つの画面に1人だけ。体は、かならず地面（線・看板のふち・ホーム）の上に置く
 // ─────────────────────────────────────────────
 import { Chara } from './chara.js';
-import { el, reduce } from './parts.js';
+import { el } from './parts.js';
 
 const FRIEND = { blue: 'orange', orange: 'blue' };
 const SHOT = { blue: 'snap', orange: 'jump' }; // その人らしい動き
@@ -64,10 +64,8 @@ export function scenes(m, root, trip, next) {
         while (await host.wait(pause(1100, 3600))) await host.play(shot);
         return;
       }
-      if (!reduce) {
-        host.off = true; // まだ出てきていない
-        host.put(-90);
-      }
+      host.off = true; // まだ出てきていない
+      host.put(-90);
       await host.wait(800);
       host.off = false;
       await host.walk(at(), 1.7);
@@ -114,15 +112,13 @@ export function scenes(m, root, trip, next) {
     pair.forEach(async ([c, side], i) => {
       const place = () => (small() ? top.clientWidth * 0.65 + side * 53 : top.clientWidth * 0.68 + side * 76);
       stand(c, place);
-      if (!reduce) {
-        c.off = true; // 見えるまで、画面の外で待つ
-        c.put(-200);
-        await c.wait(1);
-        c.off = false;
-        // 少し離れた所から、同じ速さで近づく
-        const far = small() ? 96 : 230;
-        c.put(side < 0 ? place() - far : Math.min(place() + far, top.clientWidth + 90));
-      }
+      c.off = true; // 見えるまで、画面の外で待つ
+      c.put(-200);
+      await c.wait(1);
+      c.off = false;
+      // 少し離れた所から、同じ速さで近づく
+      const far = small() ? 96 : 230;
+      c.put(side < 0 ? place() - far : Math.min(place() + far, top.clientWidth + 90));
       await c.walk(place(), small() ? 1.5 : 2.2);
       arrive[i]();
       await c.wait(150);
@@ -138,13 +134,11 @@ export function scenes(m, root, trip, next) {
     ].forEach(async ([c, side]) => {
       const place = () => road.clientWidth * 0.75 + side * 70;
       stand(c, place);
-      if (!reduce) {
-        c.off = true;
-        c.put(-300);
-        await c.wait(250);
-        c.off = false;
-        c.put(-150 + side * 70);
-      }
+      c.off = true;
+      c.put(-300);
+      await c.wait(250);
+      c.off = false;
+      c.put(-150 + side * 70);
       await c.walk(place(), 1.75);
       await c.wait(side < 0 ? 900 : 100);
       await c.play(SHOT[c.name]);

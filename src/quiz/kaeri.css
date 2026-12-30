@@ -1214,12 +1214,3 @@ body.is-kaeri :is(.gate, .hud, .arrive, .toast) {
     height: 21px;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .kaeri *,
-  .kaeri *::before,
-  .kaeri *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}

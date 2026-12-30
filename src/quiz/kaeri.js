@@ -19,7 +19,6 @@ import { createCar } from './car.js';
 
 const QUIT = Symbol('途中でやめた');
 const beside = matchMedia('(min-aspect-ratio: 1/1)'); // 言葉が左、電車が右になる画面
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const START = { color: LINE.color, ink: '#fffaf1' }; // 乗る前の、言葉の面の色
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -346,7 +345,7 @@ export function mountKaeri({ onResult, onEnd }) {
     say(`${no}問目。${m.name}「${q.lead}」${q.q.join('')}`);
     const picked = held(new Promise((ok) => (choose = ok)));
     if (box.classList.contains('is-keys')) hint(0);
-    else if (no === 1 && !calm.matches) showSides(choose).catch(() => {});
+    else if (no === 1) showSides(choose).catch(() => {});
     const side = await picked;
     choose = null;
     hint(-1);

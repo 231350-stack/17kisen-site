@@ -6,7 +6,7 @@
 // どこで何をするかは scenes.js
 // ─────────────────────────────────────────────
 import './chara.css';
-import { el, reduce } from './parts.js';
+import { el } from './parts.js';
 
 const COLS = 12;
 // box 1コマの大きさ（px）／tall 1コマの中の、背の高さの割合／foot 足の下の余白の割合／acts 動きごとの [はじめのコマ, 数]
@@ -74,7 +74,6 @@ export class Chara {
       this.el.classList.add('is-ready');
     });
     this.io = new IntersectionObserver(([e]) => {
-      if (reduce) return;
       if (!e.isIntersecting) return live.delete(this);
       this.last = undefined;
       live.add(this);
@@ -97,16 +96,15 @@ export class Chara {
   }
   // x まで歩く。speed 1 で、1秒に背の高さくらい進む
   walk(x, speed = 1) {
-    if (reduce) return Promise.resolve((this.put(x), true));
     return this.start({ to: x, speed });
   }
   // act を1回。hit は、撮ったとき（光ったとき）に呼ぶ
   play(act, hit) {
-    if (reduce || !this.can(act)) return Promise.resolve((hit?.(), true));
+    if (!this.can(act)) return Promise.resolve((hit?.(), true));
     return this.start({ act, ms: MS[act], hit });
   }
   wait(ms) {
-    return reduce ? new Promise(() => {}) : this.start({ ms });
+    return this.start({ ms });
   }
   put(x) {
     this.x = x;
@@ -114,10 +112,10 @@ export class Chara {
   }
   // 電車が通ったときに、はずむ
   hop() {
-    if (!reduce) this.canvas.animate([{ translate: '0 0' }, { translate: '0 -13%', easing: 'cubic-bezier(.4,0,.8,.4)' }, { translate: '0 0' }], { duration: 430, easing: 'cubic-bezier(.2,.7,.4,1)' });
+    this.canvas.animate([{ translate: '0 0' }, { translate: '0 -13%', easing: 'cubic-bezier(.4,0,.8,.4)' }, { translate: '0 0' }], { duration: 430, easing: 'cubic-bezier(.2,.7,.4,1)' });
   }
   poke() {
-    if (!reduce && this.job?.to === undefined && !this.over) this.over = { act: this.sheet.poke, t: 0 };
+    if (this.job?.to === undefined && !this.over) this.over = { act: this.sheet.poke, t: 0 };
   }
   stop() {
     this.dead = true;
@@ -184,7 +182,7 @@ export class Chara {
     const w = Math.floor(-this.wink / 60);
     if (w >= 0 && w < 4) return this.frame('blink', w === 0 || w === 3 ? 0 : 0.5);
     if (w >= 4) this.wink = 2400 + Math.random() * 3400;
-    this.frame('idle', reduce ? 0 : (this.clock / 3000) % 1);
+    this.frame('idle', (this.clock / 3000) % 1);
   }
   // act の k（0〜1）のところを描く
   frame(act, k) {

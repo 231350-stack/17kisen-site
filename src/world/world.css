@@ -638,9 +638,7 @@ body.is-riding .hud {
 
 /* ── 動きを減らす設定 ── */
 @media (prefers-reduced-motion: reduce) {
-  .arrive.is-blinking .arrive__go,
-  .hud__dots li.is-here,
-  .toast {
+  .gate__mark {
     animation: none;
   }
 }

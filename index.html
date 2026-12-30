@@ -5,17 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
       // 前のページでドアが閉まったら、このページは閉まったドアから始める（src/shared/doors.css・doors.js）
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        try {
-          const color = sessionStorage.getItem('kisen-door');
-          if (color) {
-            const root = document.documentElement;
-            root.dataset.door = '';
-            root.style.setProperty('--door', color);
-            setTimeout(() => delete root.dataset.door, 6000); // ドアを開ける処理が動かなくても、閉じたままにしない
-          }
-        } catch {}
-      }
+      try {
+        const color = sessionStorage.getItem('kisen-door');
+        if (color) {
+          const root = document.documentElement;
+          root.dataset.door = '';
+          root.style.setProperty('--door', color);
+          setTimeout(() => delete root.dataset.door, 6000); // ドアを開ける処理が動かなくても、閉じたままにしない
+        }
+      } catch {}
       // 文字は、書体がそろうまで隠しておく（src/shared/fonts.js が出す。動かなくても4秒で出す）
       document.documentElement.classList.add('is-bare');
       setTimeout(() => document.documentElement.classList.remove('is-bare'), 4000);

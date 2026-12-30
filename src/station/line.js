@@ -275,7 +275,7 @@ export function build(m, ctx) {
     top = routeY - scrollY;
     const to = aim();
     const was = s ?? to;
-    if (s === null || reduce) {
+    if (s === null) {
       [s, v] = [to, 0];
       rail.place(s, v);
       goalAt = to;

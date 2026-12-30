@@ -68,8 +68,7 @@ export function fitAll(root) {
   });
 }
 
-// 画面の幅が変わって少したってから、もう一度合わせる。
-// 「動きを減らす」設定では、全部の指定に一瞬の移り変わりがつき（base.css）、変わった直後に測ると1つ前の幅になる
+// 画面の幅が変わって少したってから、もう一度合わせる
 export function afterResize(fn) {
   let t = 0;
   const go = () => {
@@ -110,7 +109,7 @@ function linesOf(n) {
 export const flips = (n) => `<b class="flips" aria-hidden="true">${[...String(n)].map((d) => `<i><u>${d}</u></i>`).join('')}</b><span class="visually-hidden">${esc(n)}</span>`;
 
 export function roll(box, wait = 0) {
-  if (reduce || !box) return;
+  if (!box) return;
   [...box.children].forEach((c, i) =>
     c.animate([{ transform: 'none' }, { transform: 'scaleY(.06)', offset: 0.42 }, { transform: 'scaleY(1.08)', offset: 0.8 }, { transform: 'none' }], { pseudoElement: '::before', duration: 420, delay: wait + i * 110, easing: 'ease-in-out' }),
   );
@@ -120,7 +119,7 @@ export function roll(box, wait = 0) {
 // 出てくるのは、はじめから正しい字だけ。長い文でも、0.7秒で全部そろう
 const FLAP = 340; // 1枚がめくれる時間（parts.css の pflap）
 export function flap(n) {
-  if (reduce || !n || n.dataset.flap) return;
+  if (!n || n.dataset.flap) return;
   n.dataset.flap = '1';
   const src = n.innerHTML;
   n.style.height = `${n.offsetHeight}px`;

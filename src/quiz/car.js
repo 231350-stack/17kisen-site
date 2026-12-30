@@ -122,7 +122,7 @@ class Person {
           s.turn = ((s.face - s.face0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
           this.offTo.set(...s.off);
         }
-        s.t = reduce ? 1 : Math.min(1, s.t + dt / s.time);
+        s.t = Math.min(1, s.t + dt / s.time);
         const k = s.t * s.t * (3 - 2 * s.t);
         this.g.position.lerpVectors(s.from, s.to, k);
         this.g.position.y += Math.sin(Math.PI * s.t) * s.high;
@@ -145,7 +145,7 @@ class Person {
     if (!s && this.turn !== null) this.g.rotation.y += (this.turn - this.g.rotation.y) * (1 - Math.exp(-dt * 11));
     // まばたき
     this.wink -= dt;
-    this.eyes.scale.y = !reduce && this.wink < 0.12 ? 0.12 : 1;
+    this.eyes.scale.y = this.wink < 0.12 ? 0.12 : 1;
     if (this.wink < 0) this.wink = 2 + Math.random() * 5;
   }
 }
@@ -313,16 +313,6 @@ export function createCar() {
   let doorTo = 0;
 
   function drive(dt) {
-    // 動きを減らす設定では、走る様子は見せずに、駅に着いた所から出す
-    if (reduce) {
-      if (run.next) {
-        run.next();
-        platform.position.z = run.top = run.v = 0;
-        run.stopped();
-        run.next = run.stopped = null;
-      } else if (run.top) platform.visible = false;
-      return;
-    }
     const want = Math.min(run.top, run.left === Infinity ? Infinity : Math.sqrt(2 * RUN.brake * run.left) + 0.25);
     run.v = run.v < want ? Math.min(want, run.v + RUN.accel * dt) : Math.max(want, run.v - RUN.brake * 1.4 * dt);
     const d = Math.min(run.left, run.v * dt);
@@ -425,7 +415,7 @@ export function createCar() {
       goal = fill(kind === 'ask' ? [-wide, wide, 0.2, 1.7, -4.6, 4.6] : [out < 0 ? -side : -2.75, out < 0 ? 2.75 : side, 0.2, 1.7, -4.6, 4.6], rect);
     }
     swing = kind === 'pair' ? 2.6 : 4.2;
-    if (cut || !pose || reduce) pose = { ...goal };
+    if (cut || !pose) pose = { ...goal };
   }
   function aim(dt) {
     if (!pose) return;
@@ -601,7 +591,6 @@ export function createCar() {
     },
     // 乗っている人が、降りる人の方を見る。to は [x, z]。省くと、席の向きに戻る
     watch(to) {
-      if (reduce) return;
       for (const p of everyone) {
         if (!p.spot) continue;
         const { x, z } = p.g.position;

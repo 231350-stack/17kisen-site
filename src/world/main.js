@@ -95,7 +95,6 @@ async function start() {
 
   // 着いた駅のスタンプの点が弾む
   function hopDot(m) {
-    if (reduceMotion) return;
     const li = dots.children[MEMBERS.indexOf(m)];
     li.classList.remove('is-here');
     void li.offsetWidth;
@@ -291,7 +290,7 @@ async function start() {
 
   // ── 電車が通ると、近くの家や木が弾む ──
   const bobbers = [];
-  if (!reduceMotion) scene.traverse((o) => o.userData.bob && bobbers.push({ o, s: o.scale.clone(), y: o.position.y, t: -9, near: false }));
+  scene.traverse((o) => o.userData.bob && bobbers.push({ o, s: o.scale.clone(), y: o.position.y, t: -9, near: false }));
   const headPos = new THREE.Vector3();
   // 跳ねて縮んで、2〜3回ゆれて止まる。遠くからでも分かる大きさにする
   const boing = (k, amp) => (k > 0 && k < 1.5 ? Math.sin(k * 12) * Math.exp(-k * 3.5) * amp : 0);
@@ -486,7 +485,7 @@ async function start() {
 
   // ── サイズ合わせ ──
   const ink = createInkRenderer(renderer, scene, camera);
-  const town = mountPeople({ scene, curve, stations, clickables, ink, calm: reduceMotion });
+  const town = mountPeople({ scene, curve, stations, clickables, ink });
   // 診断のアドバルーン。診断のあとは、最寄駅につながっている
   const balloon = createBalloon({ scene, renderer, cars, clickables, calm: reduceMotion, onTap: (st) => (st ? goTo(st, 0, true) : kaeri.open()) });
   showNearest();
