@@ -1,17 +1,25 @@
 // ─────────────────────────────────────────────
 // 駅のページ（個人ページ）：station.html#02（# のあとが駅番号）
 // ページを読み直さずに、となりの駅へ色ごと切り替える
+// ここで受け持つのは、駅名標・写真・スタンプと、駅から駅への移動。その人の中身（路線）は line.js が作る
 // ─────────────────────────────────────────────
 import rough from 'roughjs';
 import '../shared/base.css';
 import './station.css';
-import { MEMBERS, TRANSFERS, stationName, stationId, neighbors, sameLine } from '../data/members.js';
+import { mountBackdrop } from './backdrop.js';
+import { transferRide } from './transfer.js';
+import { build } from './line.js';
+import { shutDoors, openDoors } from '../shared/doors.js';
 import { loadStamps, saveStamps } from '../shared/stamps.js';
+import { mountTicket } from '../shared/ticket.js';
+import { LINE, MEMBERS, stationName, stationId, neighbors } from '../data/members.js';
 
 const $ = (id) => document.getElementById(id);
 const field = (name) => document.querySelector(`[data-f="${name}"]`);
 const body = document.body;
 const page = $('page');
+const sign = document.querySelector('.sign-wrap');
+const portrait = document.querySelector('.portrait');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const BASE = import.meta.env.BASE_URL;
@@ -19,6 +27,7 @@ const BASE = import.meta.env.BASE_URL;
 const startNo = location.hash.slice(1) || new URLSearchParams(location.search).get('no');
 let index = Math.max(0, MEMBERS.findIndex((m) => m.no === startNo));
 let busy = false;
+let line = null; // いま出している路線（line.js）
 
 const lineMark = (no) => {
   const el = document.createElement('span');
@@ -34,13 +43,17 @@ const lineMark = (no) => {
   return el;
 };
 
-// ── ミニ路線図 ──
+// ── 12駅の並び ──
 const route = $('route');
+const ticket = mountTicket($('shindan'));
 MEMBERS.forEach((m, i) => {
   const li = document.createElement('li');
   const a = document.createElement('a');
   a.href = `#${m.no}`;
+  a.innerHTML = `<b>${m.no}</b><span></span>`;
+  a.lastElementChild.textContent = m.name;
   a.style.setProperty('--dot', m.color);
+  a.style.setProperty('--dot-ink', m.ink);
   a.setAttribute('aria-label', `${stationId(m)} ${stationName(m)}`);
   a.title = `${stationId(m)} ${stationName(m)}`;
   a.addEventListener('click', (e) => {
@@ -98,6 +111,18 @@ function renderStamp(m, pressed) {
   }
 }
 
+// ── 乗り換え：その線の色の電車が入ってきて、出ていくと、乗り換えた先の駅になっている ──
+function ride(other, name, color) {
+  if (busy) return;
+  const to = MEMBERS.indexOf(other);
+  if (!transferRide({ line: name, color, dest: `${stationName(other)} 行` }, () => go(to, undefined, { instant: true }))) {
+    go(to);
+    return;
+  }
+  busy = true; // 電車が出ていくまで、ほかの移動はしない
+  setTimeout(() => (busy = false), 1800);
+}
+
 // ── 1人分を描く ──
 function render(fromSwitch = false) {
   const m = MEMBERS[index];
@@ -105,107 +130,36 @@ function render(fromSwitch = false) {
 
   body.style.setProperty('--c', m.color);
   body.style.setProperty('--c-ink', m.ink);
+  body.dataset.tone = /^#f/i.test(m.ink) ? 'light' : 'dark'; // 地の上の文字が、白っぽいか濃いか
   document.querySelector('meta[name="theme-color"]').content = m.color;
   document.title = `${stationName(m)}（${stationId(m)}）─ 17期線`;
 
   // 駅名標
   field('no').textContent = m.no;
   field('name').textContent = m.name;
+  delete field('name').dataset.src; // 長い名前を縮めるための控え（parts.js の fitAll）
   field('roman').textContent = m.roman;
-  $('prev').textContent = `← ${prev.name}`;
-  $('next').textContent = `${next.name} →`;
+  const part = (text) => Object.assign(document.createElement('span'), { textContent: text });
+  $('prev').replaceChildren(part('←'), lineMark(prev.no), part(prev.name));
+  $('next').replaceChildren(lineMark(next.no), part(next.name), part('→'));
   $('prev').setAttribute('aria-label', `ひとつ前の駅 ${stationName(prev)}へ`);
   $('next').setAttribute('aria-label', `つぎの駅 ${stationName(next)}へ`);
 
-  // 写真
+  // 写真。背景を切り抜いた写真（cutout）は、丸の前に立つ人物として line.js が出す
   const photo = field('photo');
   photo.innerHTML = '';
-  if (m.photo) {
-    photo.style.backgroundImage = `url("${BASE}members/${m.photo}")`;
+  photo.style.backgroundImage = m.photo && !m.cutout ? `url("${BASE}members/${m.photo}")` : '';
+  photo.removeAttribute('role');
+  photo.removeAttribute('aria-label');
+  if (!m.photo) {
+    // キャラクターのいる人は、写真が入るまで、丸の前に大きく立つ（scenes.js）。いない人は、名前の頭文字
+    if (!m.chara) photo.append(Object.assign(document.createElement('span'), { className: 'initial', textContent: m.name.slice(0, 1) }));
+    photo.append(Object.assign(document.createElement('span'), { className: m.chara ? 'note note--top' : 'note', textContent: '写真がここに入ります' }));
+  } else if (!m.cutout) {
     photo.setAttribute('role', 'img');
     photo.setAttribute('aria-label', `${m.name}の写真`);
-  } else {
-    photo.style.backgroundImage = '';
-    photo.removeAttribute('role');
-    photo.removeAttribute('aria-label');
-    const initial = document.createElement('span');
-    initial.className = 'initial';
-    initial.textContent = m.name.slice(0, 1);
-    const note = document.createElement('span');
-    note.className = 'note';
-    note.textContent = '写真がここに入ります';
-    photo.append(initial, note);
   }
   field('role').textContent = m.role;
-
-  // 一言紹介
-  field('intro').textContent = m.intro;
-
-  // 名物
-  const works = field('works');
-  works.innerHTML = '';
-  for (let i = 0; i < 2; i++) {
-    const w = m.works[i];
-    if (w) {
-      const img = document.createElement('img');
-      img.src = `${BASE}members/${w}`;
-      img.alt = `${m.name}の作品 ${i + 1}`;
-      img.loading = 'lazy';
-      const box = document.createElement('div');
-      box.append(img);
-      works.append(box);
-    } else {
-      const empty = document.createElement('div');
-      empty.className = 'empty';
-      empty.textContent = '作品が入ります';
-      works.append(empty);
-    }
-  }
-
-  // 乗り換え
-  const tf = field('transfers');
-  tf.innerHTML = '';
-  if (!m.transfers.length) {
-    const li = document.createElement('li');
-    li.className = 'transfer__none';
-    li.textContent = 'この駅は乗り換えなし';
-    tf.append(li);
-  }
-  for (const name of m.transfers) {
-    const info = TRANSFERS[name] || { en: '', color: '#8a8494' };
-    const li = document.createElement('li');
-    li.className = 'transfer__item';
-    li.style.setProperty('--tc', info.color);
-    const ring = document.createElement('span');
-    ring.className = 'transfer__ring';
-    ring.setAttribute('aria-hidden', 'true');
-    const nm = document.createElement('p');
-    nm.className = 'transfer__name';
-    nm.style.margin = '0';
-    nm.textContent = name;
-    const en = document.createElement('small');
-    en.textContent = info.en;
-    nm.append(en);
-    const stops = document.createElement('div');
-    stops.className = 'transfer__stops';
-    for (const other of sameLine(name, m)) {
-      const a = document.createElement('a');
-      a.href = `#${other.no}`;
-      a.append(lineMark(other.no), document.createTextNode(other.name));
-      a.setAttribute('aria-label', `${name}で${stationName(other)}へ`);
-      a.addEventListener('click', (e) => {
-        e.preventDefault();
-        go(MEMBERS.indexOf(other));
-      });
-      stops.append(a);
-    }
-    li.append(ring, nm, stops);
-    tf.append(li);
-  }
-
-  // 運行状況
-  field('good').textContent = m.news.good;
-  field('bad').textContent = m.news.bad;
 
   // 下のナビ
   for (const [el, mm, dir] of [
@@ -229,16 +183,43 @@ function render(fromSwitch = false) {
   // 電車に戻ったら、この駅から再開する
   $('ride').href = `./index.html#from-${m.no}`;
   $('backToMap').href = `./index.html#from-${m.no}`;
+  // 読み終えたら、そのまま診断へ
+  $('shindan').href = `./index.html#shindan-${m.no}`;
+  ticket.update(m);
 
   renderStamp(m, fromSwitch);
+  renderLine(m);
+}
+
+// 路線を作り直す。駅名標と写真は使い回して、路線の始発（ホーム）に入れる
+function renderLine(m) {
+  const focused = document.activeElement;
+  if (line) {
+    page.prepend(sign);
+    line.stop();
+    line.el.remove();
+  }
+  const { prev, next } = neighbors(index);
+  line = build(m, { sign, portrait, base: BASE, lineMark, ride, beside: [prev, next] });
+  page.prepend(line.el);
+  line.start();
+  if (sign.contains(focused)) focused.focus({ preventScroll: true }); // キーボードで続けて押せるように
 }
 
 // ── となりの駅へ ──
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function go(to, dir) {
+async function go(to, dir, { instant = false } = {}) {
   const target = (to + MEMBERS.length) % MEMBERS.length;
-  if (busy || target === index) return;
+  if (target === index || (busy && !instant)) return;
+  // 乗り換えの電車が画面をおおっている間は、中身だけを入れ替える
+  if (instant) {
+    index = target;
+    history.replaceState(null, '', `#${MEMBERS[index].no}`);
+    scrollTo({ top: 0, behavior: 'instant' });
+    render(true);
+    return;
+  }
   busy = true;
   const d = dir ?? (to > index ? 1 : -1);
   page.style.setProperty('--dir', d);
@@ -269,6 +250,7 @@ $('next').addEventListener('click', () => go(index + 1, 1));
 $('footPrev').addEventListener('click', () => go(index - 1, -1));
 $('footNext').addEventListener('click', () => go(index + 1, 1));
 addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, textarea')) return; // 伝言を書いているときの矢印キーは、文字の間を動くため
   if (e.key === 'ArrowLeft') go(index - 1, -1);
   if (e.key === 'ArrowRight') go(index + 1, 1);
 });
@@ -277,23 +259,33 @@ addEventListener('hashchange', () => {
   if (i >= 0) go(i);
 });
 
-// スマホ：左右にスワイプ
-let sx = null;
-let sy = null;
+// スマホ：左右にスワイプ。旅の写真や支線のように、そこだけを横へ送る場所（data-swipe）から始めたときは、駅を移らない
+let from = null;
 addEventListener(
   'touchstart',
   (e) => {
-    sx = e.touches[0].clientX;
-    sy = e.touches[0].clientY;
+    from = e.touches.length === 1 && !e.target.closest('[data-swipe]') ? e.touches[0] : null;
   },
   { passive: true },
 );
 addEventListener('touchend', (e) => {
-  if (sx === null) return;
-  const dx = e.changedTouches[0].clientX - sx;
-  const dy = e.changedTouches[0].clientY - sy;
+  if (!from) return;
+  const dx = e.changedTouches[0].clientX - from.clientX;
+  const dy = e.changedTouches[0].clientY - from.clientY;
+  from = null;
   if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) go(index + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
-  sx = null;
 });
 
+// 電車に戻る：その駅の色のドアが閉まり、3D の側で開く。新しいタブで開くときは、そのまま
+for (const a of [$('ride'), $('backToMap'), $('shindan')]) {
+  a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    shutDoors(a.id === 'shindan' ? LINE.color : MEMBERS[index].color, a.href);
+  });
+}
+
+mountBackdrop(page);
 render();
+requestAnimationFrame(() => requestAnimationFrame(() => body.classList.add('is-ready'))); // はじめの色が描かれてから、色の移り変わりを付ける
+openDoors();

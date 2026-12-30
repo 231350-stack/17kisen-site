@@ -3,18 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // 前のページでドアが閉まったら、このページは閉まったドアから始める（src/shared/doors.css・doors.js）
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        try {
+          const color = sessionStorage.getItem('kisen-door');
+          if (color) {
+            const root = document.documentElement;
+            root.dataset.door = '';
+            root.style.setProperty('--door', color);
+            setTimeout(() => delete root.dataset.door, 6000); // ドアを開ける処理が動かなくても、閉じたままにしない
+          }
+        } catch {}
+      }
+    </script>
+    <link rel="stylesheet" href="./src/shared/doors.css" />
     <title>17期線 ─ GMOペパボ 17期</title>
-    <meta name="claude:search" content="新卒同期12人を紹介する、架空の環状線「17期線」のサイト。3Dの小さな島で電車を走らせ、駅に止まると駅名標が出てスタンプがたまる。駅を降りると、1人1色のポップな紹介ページが開く。手描き風の3Dジオラマとイラストの、鉄道すごろくのような見た目。" />
+    <meta name="claude:search" content="新卒同期12人を紹介する、架空の環状線「17期線」のサイト。3Dの小さな島で電車を走らせ、駅に止まると駅名標が出てスタンプがたまる。駅を降りると、1人1色のポップな紹介ページが開く。帰りの電車で同期12人の質問に答える「最寄駅診断」もある。手描き風の3Dジオラマとイラストの、鉄道すごろくのような見た目。" />
     <meta name="description" content="12人が1駅ずつ持つ、GMOペパボ17期の路線。2027年4月1日開業。" />
+    <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#FFE7CC" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Dela+Gothic+One&family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap"
       rel="stylesheet"
     />
   </head>
   <body class="world">
+    <div class="doorset" id="doorset" aria-hidden="true"><i></i><i></i></div>
     <canvas id="scene" aria-label="17期線の3Dの世界。電車が環状線を走っている"></canvas>
 
     <!-- 乗車前の画面 -->
@@ -23,7 +40,8 @@
         <span class="line-mark gate__mark" aria-hidden="true"><span class="line-mark__code">17</span></span>
         <h1 class="gate__title">17期線</h1>
         <p class="gate__sub"><span class="gate__en">17KI LINE</span> 12人が1駅ずつ持つ環状線</p>
-        <button class="pill pill--solid gate__go" id="board" type="button">乗車する <span aria-hidden="true">→</span></button>
+        <button class="pill pill--solid gate__go" id="board" type="button"><span id="boardText">乗車する</span> <span aria-hidden="true">→</span></button>
+        <button class="gate__find" id="gateFind" type="button">最寄駅診断</button><!-- 中身は shared/ticket.js -->
       </div>
     </section>
 
@@ -35,43 +53,29 @@
       <ol class="hud__dots" id="stampDots" aria-label="駅スタンプ"></ol>
     </header>
 
-    <!-- 停車したら出る：駅名と「降りる」だけ -->
-    <a class="arrive" id="arrive" href="#" hidden>
-      <span class="line-mark arrive__mark" style="--size: 44px" aria-hidden="true">
-        <span class="line-mark__code">17</span><span class="line-mark__no" id="arNo">01</span>
-      </span>
-      <span class="arrive__name" id="arName">ゆうせい駅</span>
-      <span class="arrive__badge" id="arBadge" hidden>あなたの最寄駅</span>
-      <span class="arrive__go">降りる <span aria-hidden="true">→</span></span>
-    </a>
-
     <footer class="hud hud--bottom">
       <div class="controls" role="group" aria-label="運転">
         <button class="controls__arrow" id="btnPrev" type="button" aria-label="前の駅へ（←キー）" title="前の駅へ">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
         </button>
-        <button class="controls__find" id="btnFind" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
-          最寄駅をさがす
-        </button>
+        <!-- 矢印の間：走っている間は、次に止まる駅。止まったら、駅名と「降りる」 -->
+        <div class="controls__stop" aria-live="polite">
+          <p class="coming" id="coming" hidden>次は<b id="coName"></b></p>
+          <a class="arrive" id="arrive" href="#" hidden>
+            <span class="line-mark arrive__mark" aria-hidden="true">
+              <span class="line-mark__code">17</span><span class="line-mark__no" id="arNo">01</span>
+            </span>
+            <span class="arrive__name" id="arName">ゆうせい駅</span>
+            <span class="arrive__badge" id="arBadge" hidden>あなたの最寄駅</span>
+            <span class="arrive__go">降りる <span aria-hidden="true">→</span></span>
+          </a>
+        </div>
         <button class="controls__arrow" id="btnNext" type="button" aria-label="次の駅へ（→キー）" title="次の駅へ">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
         </button>
       </div>
+      <button class="controls__find" id="btnFind" type="button">最寄駅診断</button><!-- 中身は shared/ticket.js -->
     </footer>
-
-    <!-- 最寄駅診断 -->
-    <dialog class="quiz" id="quiz" aria-labelledby="quizTitle">
-      <div class="quiz__ticket">
-        <button class="quiz__close" id="quizClose" type="button" aria-label="閉じる">×</button>
-        <ol class="quiz__progress" id="quizProgress" aria-hidden="true"></ol>
-        <div class="quiz__body" id="quizBody">
-          <p class="quiz__kicker" id="quizKicker"></p>
-          <h2 class="quiz__q" id="quizTitle"></h2>
-          <div class="quiz__options" id="quizOptions"></div>
-        </div>
-      </div>
-    </dialog>
 
     <div class="grain" aria-hidden="true"></div>
     <script type="module" src="./src/world/main.js"></script>

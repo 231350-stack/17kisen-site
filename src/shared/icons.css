@@ -1,0 +1,32 @@
+/* ─────────────────────────────────────────────
+   アイコン（icons.js）：細い線だけ。色の面はつけない（文字や写真より目立たないように）
+   ───────────────────────────────────────────── */
+.ic {
+  display: block;
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+}
+
+.ic__l {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ic__s {
+  stroke-width: 2;
+}
+
+.ic__k {
+  fill: currentColor;
+}
+
+/* 角を、線と同じように丸くする */
+.ic__edge {
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}

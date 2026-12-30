@@ -61,7 +61,10 @@ export function toon(color) {
   return matCache.get(key);
 }
 
-function mesh(geo, color, { shadow = true, receive = true } = {}) {
+// 色のほかの決めごと（頂点の色など）がある物の、同じ塗り方
+export const toonLike = (options) => new THREE.MeshToonMaterial({ gradientMap: gradient, ...options });
+
+export function mesh(geo, color, { shadow = true, receive = true } = {}) {
   const m = new THREE.Mesh(geo, toon(color));
   m.castShadow = shadow;
   m.receiveShadow = receive;
@@ -88,6 +91,8 @@ export function makeTrackCurve() {
     const r = 1 + 0.045 * Math.sin(a * 3 + 0.6) + 0.03 * Math.cos(a * 2);
     pts.push(new THREE.Vector3(Math.cos(a) * 21 * r, 0, Math.sin(a) * 16.5 * r));
   }
+  // 上から見て反時計回りにする。カメラから見て「次の駅」が右へ進み、→ ボタンと向きがそろう
+  pts.splice(1, pts.length - 1, ...pts.slice(1).reverse());
   const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
   curve.arcLengthDivisions = 2000;
   curve.updateArcLengths();
@@ -491,7 +496,7 @@ function buildTrain(scene, renderer) {
 const blobGeo = new THREE.IcosahedronGeometry(1, 1);
 const coneGeo = new THREE.ConeGeometry(0.75, 1.8, 7);
 const trunkGeo = new THREE.CylinderGeometry(0.1, 0.15, 0.8, 6);
-function makeTree(s) {
+export function makeTree(s) {
   const tree = new THREE.Group();
   const trunk = mesh(trunkGeo, PALETTE.trunk);
   trunk.position.y = 0.4;
@@ -503,10 +508,38 @@ function makeTree(s) {
   } else {
     const col = pick(PALETTE.leaf);
     const blobs = 2 + Math.floor(rand() * 3);
+    let bx = 0;
+    let by = 0;
+    let bz = 0;
+    let br = 0;
     for (let i = 0; i < blobs; i++) {
+      // 乱数は、いつも同じ順に同じ数だけ使う（町の並びを変えない）
+      const rx = rand();
+      const ry = rand();
+      const rz = rand();
+      const sc = 0.45 + rand() * 0.3;
+      let x;
+      let y;
+      let z;
+      if (i === 0) {
+        // 1つ目は幹の真上。下の端を幹の上の端（0.8）より下にして、幹とつなげる
+        x = (rx - 0.5) * 0.2;
+        z = (rz - 0.5) * 0.2;
+        y = 0.8 + sc * 0.6 + ry * 0.08;
+        [bx, by, bz, br] = [x, y, z, sc];
+      } else {
+        // 2つ目からは1つ目の丸に重ねる。中心どうしを半径の和の 0.6 倍まで近づけ、すき間を作らない
+        const a = rx * Math.PI * 2;
+        const d = (br + sc) * 0.6;
+        const up = 0.5 + ry * 0.35 + i * 0.05;
+        const side = Math.sqrt(1 - Math.min(up, 1) ** 2) * (0.6 + rz * 0.4);
+        x = bx + Math.cos(a) * d * side;
+        y = by + d * up;
+        z = bz + Math.sin(a) * d * side;
+      }
       const b = mesh(blobGeo, i === 0 ? col : analog(col, 0.12));
-      b.position.set((rand() - 0.5) * 0.7, 1.15 + rand() * 0.5 + i * 0.12, (rand() - 0.5) * 0.7);
-      b.scale.setScalar(0.45 + rand() * 0.3);
+      b.position.set(x, y, z);
+      b.scale.setScalar(sc);
       tree.add(b);
     }
   }
@@ -515,7 +548,7 @@ function makeTree(s) {
   return tree;
 }
 
-function makeHouse(k) {
+export function makeHouse(k) {
   const house = new THREE.Group();
   const w = 1.3 + rand() * 0.9;
   const d = 1.2 + rand() * 0.4;
@@ -590,7 +623,7 @@ function flowers(group, x, z, count, spread) {
   }
 }
 
-function buildScenery(scene, curve, renderer) {
+function buildScenery(scene, curve, renderer, stations) {
   const decor = new THREE.Group();
 
   // 中央の丘と、大きな路線記号「17」
@@ -636,6 +669,7 @@ function buildScenery(scene, curve, renderer) {
     const h = makeHouse(houses);
     h.position.set(x, 0, z);
     h.rotation.y = Math.atan2(-x, -z) + (rand() - 0.5) * 0.8; // だいたい中央の丘を向く
+    h.userData.bob = true; // 電車が通ると弾む（main.js の bounce）
     decor.add(h);
     block(x, z, 1.6);
     if (rand() < 0.6) {
@@ -647,6 +681,21 @@ function buildScenery(scene, curve, renderer) {
     flowers(decor, x + 1, z + 0.6, 8, 1.2);
     houses++;
   }
+
+  // キャラクターが電車を迎える場所（people.js の MEET）の手前は、かくれないように木を置かない
+  const L = curve.getLength();
+  const front = stations
+    .filter((st) => st.member.chara)
+    .flatMap((st) =>
+      [-2.6, -1.4, -0.2, 1, 2, 2.8].map((d) => {
+        const u = ((st.s + d) / L + 1) % 1;
+        const p = curve.getPointAt(u);
+        const t = curve.getTangentAt(u);
+        const out = new THREE.Vector3(-t.z, 0, t.x);
+        return p.addScaledVector(out, out.dot(p) < 0 ? -4.8 : 4.8);
+      }),
+    );
+  const hides = (x, z) => front.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.7);
 
   // 木
   let trees = 0;
@@ -661,7 +710,8 @@ function buildScenery(scene, curve, renderer) {
     if (outside && rand() < 0.5) continue;
     const t = makeTree(outside ? 0.55 + rand() * 0.35 : 0.8 + rand() * 0.6);
     t.position.set(x, 0, z);
-    decor.add(t);
+    t.userData.bob = true;
+    if (!hides(x, z)) decor.add(t); // 乱数は使ったあとで外す（町の並びを変えない）
     block(x, z, 0.8);
     trees++;
   }
@@ -677,6 +727,9 @@ function buildScenery(scene, curve, renderer) {
     const b = mesh(blobGeo, isRock ? PALETTE.rock : pick(PALETTE.leaf));
     b.scale.set(0.35 + rand() * 0.3, 0.25 + rand() * 0.2, 0.35 + rand() * 0.3);
     b.position.set(x, 0.12, z);
+    // 線路のすぐ外側は、キャラクターが歩く道（people.js）なので空けておく。ここも、乱数は使ったあとで外す
+    const outside = (x / 21) ** 2 + (z / 16.5) ** 2 > 1;
+    if (outside && nearTrack(x, z, 3.3)) continue;
     decor.add(b);
   }
 
@@ -694,7 +747,8 @@ function buildScenery(scene, curve, renderer) {
       cloud.add(p);
     }
     const a = (i / 10) * Math.PI * 2;
-    cloud.position.set(Math.cos(a) * (28 + rand() * 14), 10 + rand() * 6, Math.sin(a) * (24 + rand() * 12));
+    // 島の外の海の上へ離して、駅や線路の前に重ならないようにする
+    cloud.position.set(Math.cos(a) * (48 + rand() * 14), 13 + rand() * 6, Math.sin(a) * (44 + rand() * 12));
     cloud.scale.setScalar(1 + rand() * 0.8);
     clouds.add(cloud);
   }
@@ -726,7 +780,7 @@ export function buildWorld(scene, renderer) {
   const { stations, clickables } = buildStations(scene, curve, renderer);
   buildPoles(scene, curve);
   const cars = buildTrain(scene, renderer);
-  const scenery = buildScenery(scene, curve, renderer);
+  const scenery = buildScenery(scene, curve, renderer, stations);
 
   return { curve, stations, clickables, cars, ...scenery };
 }

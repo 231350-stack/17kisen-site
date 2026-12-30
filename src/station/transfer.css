@@ -1,0 +1,269 @@
+/* ── 乗り換え：乗り換える路線の色の電車が入ってきて止まり、出ていく ── */
+.xfer {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  overflow: hidden;
+}
+
+.xfer__train {
+  position: absolute;
+  top: -1%;
+  bottom: -1%;
+  left: 0;
+  display: flex;
+  animation: xferRun 1.8s both;
+}
+
+/* 速く入ってきてブレーキ、少し行きすぎて戻って止まる。間をおいて、だんだん速く出ていく */
+@keyframes xferRun {
+  0% {
+    transform: translateX(100vw);
+    animation-timing-function: cubic-bezier(0.15, 0.6, 0.3, 1);
+  }
+  39% {
+    transform: translateX(-21.5vw);
+    animation-timing-function: ease-in-out;
+  }
+  43% {
+    transform: translateX(-20vw);
+  }
+  64% {
+    transform: translateX(-20vw);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: translateX(-290vw);
+  }
+}
+
+.xfer__car {
+  position: relative;
+  flex: none;
+  width: 140vw;
+  height: 100%;
+  overflow: hidden;
+  border-block: 3px solid var(--ink);
+  background: var(--paper);
+}
+
+.xfer__car--head {
+  border-left: 3px solid var(--ink);
+  border-top-left-radius: 7vw 12%;
+}
+
+.xfer__car--tail {
+  border-right: 3px solid var(--ink);
+  border-top-right-radius: 7vw 12%;
+}
+
+.xfer__roof {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9%;
+  border-bottom: 3px solid var(--ink);
+  background: color-mix(in srgb, var(--ink) 16%, var(--paper));
+}
+
+.xfer__stripe {
+  position: absolute;
+  inset: 60% 0 auto;
+  height: 7%;
+  border-block: 3px solid var(--ink);
+  background: var(--tc);
+}
+
+.xfer__skirt {
+  position: absolute;
+  inset: auto 0 0;
+  height: 11%;
+  border-top: 3px solid var(--ink);
+  background: color-mix(in srgb, var(--ink) 82%, var(--paper));
+}
+
+.xfer__win,
+.xfer__face,
+.xfer__door::before,
+.xfer__door i {
+  position: absolute;
+  border: 3px solid var(--ink);
+  background: color-mix(in srgb, var(--tc) 20%, #fffaf1);
+}
+
+.xfer__win {
+  top: 20%;
+  width: 15vw;
+  height: 31%;
+  border-radius: 1.6vw;
+}
+
+/* 運転席の窓 */
+.xfer__face {
+  top: 20%;
+  width: 6vw;
+  height: 31%;
+  border-radius: 1.4vw;
+}
+
+.xfer__car--head .xfer__face {
+  left: 3vw;
+}
+
+.xfer__car--tail .xfer__face {
+  right: 3vw;
+}
+
+.xfer__light {
+  position: absolute;
+  top: 71%;
+  width: 2.6vw;
+  height: 4%;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sky);
+}
+
+.xfer__car--head .xfer__light {
+  left: 1.2vw;
+}
+
+.xfer__car--tail .xfer__light {
+  right: 1.2vw;
+  background: var(--tc);
+}
+
+.xfer__door {
+  position: absolute;
+  top: 13%;
+  bottom: 11%;
+  width: 14vw;
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--tc) 8%, var(--paper));
+}
+
+.xfer__door::before,
+.xfer__door i {
+  content: '';
+  top: 9%;
+  width: 34%;
+  height: 30%;
+  border-radius: 1vw;
+}
+
+.xfer__door::before {
+  left: 9%;
+}
+
+.xfer__door i {
+  right: 9%;
+}
+
+/* ドアの合わせ目 */
+.xfer__door::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  border-left: 3px solid var(--ink);
+}
+
+.xfer__gap {
+  flex: none;
+  width: 3vw;
+  margin-block: 14vh;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ink) 70%, var(--paper));
+}
+
+/* 行き先の電光表示（電光表示だけ DotGothic16）。
+   ドアに重ならないよう、2つのドア（左から 50〜94vw）の間の、窓の上に出す */
+.xfer__led {
+  --led: clamp(12px, min(2.3vw, 3.6vh), 30px);
+  position: absolute;
+  bottom: 81.5%;
+  left: 72vw;
+  translate: -50% 0;
+  max-width: 40vw;
+  overflow: hidden;
+  padding: 0.25em 0.8em;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink);
+  color: #ff9a2e;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font: 400 var(--led) / 1.3 'DotGothic16', monospace;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.xfer__led b {
+  font-weight: 400;
+}
+
+.xfer__led span {
+  margin-left: 0.4em;
+}
+
+/* 2行：1行目に路線、2行目に行き先 */
+.xfer__led.is-two {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.45em;
+  font-size: calc(var(--led) * 0.7);
+  line-height: 1.25;
+}
+
+.xfer__led.is-two span {
+  grid-column: 1 / -1;
+  margin-left: 0;
+}
+
+/* 乗り換えの欄と同じ、路線の色の輪 */
+.xfer__led::before {
+  content: '';
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  border: 0.22em solid var(--tc);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+/* ── スマホ ── */
+@media (max-width: 720px) {
+  .xfer__win {
+    border-radius: 2.4vw;
+  }
+}
+
+/* 縦長の画面：窓が細長くなりすぎないよう、低くする */
+@media (max-aspect-ratio: 4/5) {
+  .xfer__win,
+  .xfer__face {
+    top: 24%;
+    height: 19%;
+  }
+
+  .xfer__door::before,
+  .xfer__door i {
+    height: 21%;
+  }
+
+  .xfer__stripe {
+    top: 52%;
+    height: 4.5%;
+  }
+
+  /* 窓（上から24%）の少し上。縦長の画面では2行 */
+  .xfer__led {
+    --led: clamp(13px, min(4.6vw, 2.5vh), 26px);
+    bottom: 77.5%;
+  }
+
+  .xfer__led.is-two {
+    font-size: calc(var(--led) * 0.85);
+  }
+}

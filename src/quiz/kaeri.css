@@ -1,0 +1,1225 @@
+/* ─────────────────────────────────────────────
+   最寄駅診断「帰りの電車」（kaeri.js）
+   画面を2つに分ける：言葉の面と、3Dの電車。横長の画面では言葉が左、縦長の画面では言葉が下。
+   言葉の面は、上の段が話している人の色、下の段が紙の色。質問は画面で一番大きく、すぐ下に答えを置く。
+   ボタンは影のない平らな面。黄色い所が押せる所。
+   答えは、黄色い地に2枚並べ、角に矢印の札を付ける。選ぼうとすると、札の色が全体に広がり、3Dの席も同じ色に光る。選んだ答えは「あなた」の札と同じ色。
+   先へ進むボタン（.is-go）は、はじめから全体が黄色。
+   文字と段の大きさは、画面の幅と高さ（cqw・cqh）から決める。
+   ───────────────────────────────────────────── */
+
+.kaeri {
+  --bd: 3px; /* 面を分ける線 */
+  --pad: clamp(16px, 5.1cqw, 60px);
+  --q: min(var(--w) / 8.85, 6cqh); /* 質問の文字。1行9文字までが、折り返さずに入る（.kaeri__line を右へ少し広げてある） */
+  --a: min(7.7cqw, 4.2cqh); /* 答えの文字。1行5文字までが、折り返さずに入る */
+  --w: calc(100cqw - 2 * var(--pad)); /* 言葉の幅 */
+  --s: clamp(19px, 4.9cqw, 30px); /* 色の面の上の小さい文字。明るい色の上でも読めるように、19px より小さくしない */
+  --t: clamp(14px, min(4.1cqw, 2.2cqh), 24px); /* 紙の面の文字 */
+  --tile: calc(var(--a) * 4.85); /* 答えの高さ */
+  --mark: calc(var(--s) * 2.5);
+  container-type: size;
+  position: fixed;
+  inset: 0;
+  z-index: 30; /* 紙のざらつき（.grain）と、ドアより下 */
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* 診断のあいだは、いつもの画面の部品をしまう */
+body.is-kaeri :is(.gate, .hud, .arrive, .toast) {
+  visibility: hidden;
+}
+
+.kaeri [hidden] {
+  display: none !important;
+}
+
+.kaeri :is(p, h2, ol, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+.kaeri :is(ol, ul) {
+  list-style: none;
+}
+
+.kaeri :is(h2, em) {
+  font-weight: inherit;
+  font-style: normal;
+}
+
+/* いま選んでいる所の枠は、キーボードで動かしているときだけ出す */
+.kaeri :focus {
+  outline: none;
+}
+
+.kaeri.is-keys :focus {
+  outline: 4px solid var(--ink);
+  outline-offset: -10px;
+}
+
+/* ── 番号札。大きさ（--k）は、映る人の大きさに合わせる ── */
+.kaeri__tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  min-width: 2.16em;
+  height: 1.68em;
+  padding: 0 0.4em;
+  border: calc(2px * var(--k, 1)) solid var(--ink);
+  border-radius: 99px;
+  background: #fffaf1;
+  font: 800 calc(12.5px * var(--k, 1)) / 1 var(--font-num);
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    background-color 0.2s,
+    color 0.2s,
+    font-size 0.4s;
+}
+
+.kaeri__tag.is-under {
+  opacity: 0;
+}
+
+/* いま話している人は、言葉の面と同じ色 */
+.kaeri__tag.is-voice {
+  background: var(--c);
+  color: var(--c-ink);
+}
+
+/* 答えたあと：自分と同じ側に座った人 */
+.kaeri__tag:is(.is-same, .is-me) {
+  background: var(--ink);
+  color: #fffaf1;
+}
+
+.kaeri__tag.is-me {
+  height: 1.85em;
+  padding: 0 0.74em;
+  font: 700 calc(13.5px * var(--k, 1)) / 1 var(--font-body);
+}
+
+/* ── 駅名の札（ホームといっしょに流れてくる） ── */
+.kaeri__sign {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 5.9em;
+  border: calc(2.4px * var(--k, 1)) solid var(--ink);
+  border-radius: 0.6em;
+  background: #fffaf1;
+  overflow: hidden;
+  font-size: calc(16.5px * var(--k, 1));
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* 次の質問が出たら、離れていく駅名は消す */
+.kaeri[data-phase='ask'] .kaeri__sign {
+  opacity: 0;
+}
+
+.kaeri__sign b {
+  display: block;
+  padding: 0.55em 0.68em 0.48em;
+  font: 400 1em/1.1 var(--font-display);
+}
+
+.kaeri__sign span {
+  display: block;
+  padding: 0 0.5em;
+  border-top: calc(2.4px * var(--k, 1)) solid var(--ink);
+  background: var(--c);
+  color: var(--c-ink);
+  font: 800 0.8em/1.75 var(--font-num);
+}
+
+/* ── 言葉の面 ── */
+.kaeri__panel {
+  --c: var(--line);
+  --c-ink: #fffaf1;
+  position: absolute;
+  inset: auto 0 0;
+  border-top: var(--bd) solid var(--ink);
+}
+
+.kaeri__talk {
+  position: relative;
+  overflow: hidden;
+  background: var(--c);
+  transition: height 0.5s var(--ease-out);
+}
+
+.kaeri__foot {
+  position: relative;
+  overflow: hidden;
+  border-top: var(--bd) solid var(--ink);
+  background: #fffaf1;
+  transition: height 0.5s var(--ease-out);
+}
+
+.kaeri.is-cut :is(.kaeri__talk, .kaeri__foot) {
+  transition: none;
+}
+
+/* 話す人が替わると、その人のいる方から色が広がり、前の言葉（.kaeri__old）を塗り替える */
+.kaeri__now,
+.kaeri__old {
+  height: 100%;
+  background: var(--c);
+  color: var(--c-ink);
+}
+
+.kaeri__old {
+  position: absolute;
+  inset: 0;
+}
+
+.kaeri__now {
+  position: relative;
+}
+
+.kaeri__now.is-in {
+  animation: kSpread 0.6s var(--ease-out);
+}
+
+@keyframes kSpread {
+  from {
+    clip-path: circle(0 at var(--from) 0);
+  }
+  to {
+    clip-path: circle(150% at var(--from) 0);
+  }
+}
+
+/* 面のとがった所：話している人の方を指す */
+.kaeri__tail {
+  position: absolute;
+  top: -28px;
+  left: var(--at, 50%);
+  width: 38px;
+  height: 56px;
+  overflow: visible;
+  transform-origin: 0 50%;
+  rotate: -90deg;
+  scale: 0 0.5;
+  pointer-events: none;
+  transition: scale 0.18s;
+}
+
+.is-voice .kaeri__tail {
+  scale: 0.68;
+  transition: scale 0.35s var(--ease-spring) 0.12s;
+}
+
+.kaeri__tail path {
+  fill: var(--c);
+  stroke: var(--ink);
+  stroke-width: calc(var(--bd) / 0.68);
+}
+
+/* 言葉は、下の段のすぐ上にそろえる。質問が2行でも3行でも、段の高さは変えない */
+.kaeri__inner {
+  --top: clamp(9px, 1.7cqh, 28px);
+  --end: clamp(12px, 2cqh, 36px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.3cqh, 20px);
+  min-height: calc(var(--top) + var(--end) + var(--s) * 1.2 + clamp(6px, 1.3cqh, 20px) + var(--mark) + var(--q) * 3.85);
+  padding: var(--top) var(--pad) var(--end);
+}
+
+.kaeri__inner:is([data-phase='intro'], [data-phase='pair'], [data-phase='end']) {
+  min-height: 0;
+}
+
+/* 何問目か：数字と、駅の並んだ線 */
+.kaeri__track {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: calc(var(--s) * 1.2);
+  font-size: var(--s);
+}
+
+.kaeri__track b {
+  min-width: 2.7em;
+  font: 800 1.2em/1 var(--font-num);
+  white-space: nowrap;
+}
+
+.kaeri__track small {
+  font-size: 0.84em;
+}
+
+/* 乗る前だけ：何問で、何分かかるか */
+.kaeri__track span {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.kaeri__inner:not([data-phase='intro']) .kaeri__track span {
+  display: none;
+}
+
+.kaeri__inner[data-phase='intro'] .kaeri__track b {
+  font: 400 1.45em/1 var(--font-display);
+}
+
+.kaeri__track ol {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 460px;
+}
+
+.kaeri__track ol::before {
+  content: '';
+  position: absolute;
+  inset: 50% 2px auto;
+  height: 3px;
+  translate: 0 -50%;
+  background: currentColor;
+}
+
+.kaeri__track li {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  border: 2.5px solid currentColor;
+  border-radius: 50%;
+  background: var(--c);
+  transition:
+    scale 0.4s var(--ease-spring),
+    background-color 0.3s;
+}
+
+.kaeri__track li:is(.is-past, .is-now) {
+  background: currentColor;
+}
+
+.kaeri__track .is-now {
+  scale: 1.9;
+}
+
+.kaeri__inner[data-phase='intro'] .kaeri__track ol,
+.kaeri__inner:is([data-phase='pair'], [data-phase='end']) .kaeri__track {
+  display: none;
+}
+
+.kaeri__body {
+  margin-top: auto;
+}
+
+.kaeri__who {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: var(--mark);
+  margin-bottom: calc(var(--q) * 0.25) !important;
+  font-weight: 700;
+  font-size: var(--s);
+  line-height: 1.3;
+}
+
+.kaeri__who span {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.kaeri__talk .line-mark {
+  --size: var(--mark);
+  --ring: var(--ink);
+}
+
+.kaeri__q {
+  font: 400 var(--q) / 1.2 var(--font-display);
+}
+
+.kaeri__inner[data-phase='count'] .kaeri__q {
+  min-height: var(--keep, 0);
+}
+
+.kaeri__title {
+  font: 400 calc(var(--q) * 1.3) / 1.16 var(--font-display);
+}
+
+.kaeri__name {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  font: 400 min(var(--q) * 1.3, var(--w) / (var(--len) + 1.95)) / 1.2 var(--font-display);
+  white-space: nowrap;
+}
+
+.kaeri__name .line-mark {
+  --size: 1.55em;
+  font-size: inherit;
+}
+
+.kaeri__words {
+  font: 400 calc(var(--q) * 0.63) / 1.34 var(--font-display);
+}
+
+.kaeri__line {
+  display: block;
+  margin-right: -0.5em; /* 行末の「？」「。」の余白のぶん、右へ広げる */
+  overflow: hidden;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.kaeri__line > span {
+  display: block;
+}
+
+.kaeri__body.is-in .kaeri__line > span,
+.kaeri__label .kaeri__line > span {
+  animation: kRise 0.5s var(--ease-out) calc(var(--i) * 0.07s + var(--wait, 0.1s)) backwards;
+}
+
+@keyframes kRise {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+.kaeri__body.is-new .kaeri__who {
+  animation: kFade 0.3s 0.08s backwards;
+}
+
+@keyframes kFade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── 下の段の中身 ── */
+.kaeri__foot > * {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
+}
+
+.kaeri__foot > .is-in {
+  visibility: visible;
+  animation: kFade 0.25s;
+}
+
+.kaeri__foot > .is-out {
+  animation: kGone 0.16s;
+}
+
+@keyframes kGone {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: visible;
+    opacity: 0;
+  }
+}
+
+/* ── ボタン：影のない平らな面。指すと、矢印の向きに色が広がる ── */
+.kaeri__cell {
+  position: relative;
+  min-width: 0;
+  padding: 0 var(--pad);
+  border: 0;
+  border-radius: 0;
+  background: #fffaf1;
+  color: var(--ink);
+  font: 400 var(--a) / 1.22 var(--font-display);
+  text-align: left;
+  overflow: hidden;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+
+.kaeri__cell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.3s var(--ease-out);
+}
+
+.kaeri__cell > * {
+  position: relative;
+}
+
+/* 先へ進むボタンは、はじめから黄色 */
+.kaeri__cell.is-go {
+  background: #ffd800;
+}
+
+.kaeri__arrow {
+  flex: none;
+  width: 1.3em;
+  height: 0.92em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  transition: translate 0.35s var(--ease-spring);
+}
+
+.kaeri__cell:active::before {
+  transform: none;
+}
+
+.kaeri__cell:is(:active, .is-hint) .kaeri__arrow {
+  translate: var(--go, 6px) 0;
+}
+
+.kaeri__cell:not(.kaeri__opt):active {
+  color: #fffaf1;
+}
+
+@media (hover: hover) {
+  .is-moved .kaeri__cell:not(.kaeri__opt):hover::before {
+    transform: none;
+  }
+
+  .is-moved .kaeri__cell:not(.kaeri__opt):hover .kaeri__arrow {
+    translate: 6px 0;
+  }
+
+  .is-moved .kaeri__cell:not(.kaeri__opt):hover {
+    color: #fffaf1;
+  }
+}
+
+/* ── 乗る前：遊び方と、乗るボタン ── */
+.kaeri__start ol {
+  display: grid;
+  gap: 0.35em;
+  padding: clamp(10px, 1.7cqh, 30px) var(--pad);
+  counter-reset: rule;
+  font-weight: 700;
+  font-size: calc(var(--t) * 1.04);
+  line-height: 1.45;
+}
+
+.kaeri__start li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.7em;
+  counter-increment: rule;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.kaeri__start li::before {
+  content: counter(rule);
+  min-width: 0.65em;
+  font-family: var(--font-num);
+  font-weight: 800;
+}
+
+.kaeri__board {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: calc(var(--a) * 2.4);
+}
+
+/* ── 2つの答え ── */
+.kaeri__answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.kaeri__opt {
+  --bw: calc(var(--a) * 1.62); /* 矢印の札 */
+  --bh: calc(var(--a) * 1.5);
+  --edge: clamp(9px, calc(var(--a) * 0.27), 22px); /* まわりに見える黄色い地の幅 */
+  display: grid;
+  grid-template-rows: var(--bh) 1fr;
+  height: var(--tile);
+  padding: 0 0 calc(var(--edge) * 0.7);
+}
+
+.kaeri__opt[data-side='0'] {
+  --go: -6px;
+}
+
+.kaeri__opt > * {
+  z-index: 2;
+}
+
+/* 黄色い地。2枚の間は、両側から半分ずつ出す */
+.kaeri__opt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: var(--edge) solid #ffd800;
+  border-right-width: calc(var(--edge) * 0.6);
+  transition: opacity 0.18s;
+}
+
+.kaeri__opt[data-side='1']::after {
+  border-right-width: var(--edge);
+  border-left-width: calc(var(--edge) * 0.6);
+}
+
+/* 矢印の札。左の答えは左の角、右の答えは右の角に付き、指すと全体に広がる */
+.kaeri__opt::before {
+  z-index: 1;
+  inset: 0 auto auto 0;
+  width: var(--bw);
+  height: var(--bh);
+  background: #ffd800;
+  transform: none;
+  transition:
+    width 0.32s var(--ease-out),
+    height 0.32s var(--ease-out),
+    background-color 0.18s,
+    opacity 0.18s;
+}
+
+.kaeri__opt[data-side='1']::before {
+  right: 0;
+  left: auto;
+}
+
+.kaeri__opt:is(:active, .is-hint, .is-mine)::before {
+  width: 100%;
+  height: 100%;
+}
+
+/* 次の質問に替わるときは、前に選んだ色を引きずらない */
+.kaeri__answers:not(.is-in) .kaeri__opt,
+.kaeri__answers:not(.is-in) .kaeri__opt::before,
+.kaeri__answers:not(.is-in) .kaeri__opt::after {
+  transition: none;
+}
+
+.kaeri__seat {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font: 700 calc(var(--t) * 0.95) / 1 var(--font-body);
+}
+
+.kaeri__opt[data-side='1'] .kaeri__seat {
+  flex-direction: row-reverse;
+}
+
+.kaeri__seat .kaeri__arrow {
+  box-sizing: border-box;
+  width: var(--bw);
+  height: var(--bh);
+  padding: 0 calc(var(--bw) * 0.21);
+}
+
+.kaeri__label {
+  align-self: center;
+  padding: 0 0 0.12em var(--pad);
+}
+
+/* 答えが出たら、矢印が1回だけ外へ動く。触る画面でも、押す所だと分かるように */
+.kaeri__answers.is-in.is-new .kaeri__arrow {
+  animation: kNudge 0.9s ease-in-out 1.1s;
+}
+
+@keyframes kNudge {
+  25%,
+  75% {
+    translate: calc(var(--go, 6px) * 1.3) 0;
+  }
+  50% {
+    translate: 0 0;
+  }
+}
+
+/* 答えたあと：人数 */
+.kaeri__seat em {
+  font: 800 calc(var(--a) * 1.2) / 1 var(--font-num);
+}
+
+.kaeri[data-phase='count'] .kaeri__seat {
+  flex-direction: row;
+  align-items: baseline;
+  align-self: end;
+  gap: 0.12em;
+  padding-left: var(--pad);
+}
+
+.kaeri[data-phase='count'] .kaeri__answers {
+  pointer-events: none;
+}
+
+/* 選んだ答えは、矢印の札が黒くなって全体に広がる */
+.kaeri__opt.is-mine {
+  color: #fffaf1;
+}
+
+.kaeri__opt.is-mine::before {
+  background: var(--ink);
+}
+
+/* もう押せないので、黄色い地と札を消す */
+.kaeri__opt.is-other::before,
+.kaeri__opt:is(.is-mine, .is-other)::after {
+  opacity: 0;
+}
+
+/* ── 乗っている人 ── */
+.kaeri__aboard {
+  display: grid;
+  align-content: center;
+  gap: clamp(6px, 1cqh, 14px);
+  min-height: var(--tile);
+  padding: 8px var(--pad);
+}
+
+.kaeri__rest {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: var(--t);
+  line-height: 1.2;
+}
+
+.kaeri__rest em {
+  margin: 0 0.06em;
+  font: 800 1.45em/1 var(--font-num);
+}
+
+.kaeri__rest span {
+  font-size: max(13px, 0.86em);
+  opacity: 0.78;
+}
+
+.kaeri__dots {
+  display: flex;
+  justify-content: space-between;
+}
+
+.kaeri__dots li {
+  --d: min(var(--w) / 13.6, var(--a) * 1.1);
+  display: grid;
+  place-items: center;
+  width: var(--d);
+  height: var(--d);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--c-ink);
+  font: 800 calc(var(--d) * 0.46) / 1 var(--font-num);
+  transition:
+    background-color 0.25s,
+    border-color 0.25s,
+    color 0.25s,
+    scale 0.4s var(--ease-spring);
+}
+
+/* いま降りる人 */
+.kaeri__dots .is-now {
+  z-index: 1;
+  scale: 1.3;
+}
+
+.kaeri__dots .is-off {
+  border: 2px dashed color-mix(in srgb, var(--ink) 45%, #fffaf1);
+  background: none;
+  color: color-mix(in srgb, var(--ink) 72%, #fffaf1);
+  scale: 0.88;
+}
+
+/* 最初の駅だけに出す説明 */
+.kaeri__note {
+  font-weight: 700;
+  font-size: var(--t);
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* ── 結果 ── */
+.kaeri__inner[data-phase='end'] .kaeri__who {
+  min-height: 0;
+}
+
+.kaeri__body.is-in .kaeri__station .line-mark {
+  animation: kStamp 0.55s var(--ease-spring) 0.1s backwards;
+}
+
+@keyframes kStamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.28) rotate(-16deg);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+.kaeri__why {
+  margin-top: 0.4em !important;
+  font-weight: 700;
+  font-size: var(--s);
+  line-height: 1.3;
+}
+
+.kaeri__why b {
+  margin: 0 0.1em;
+  font: 400 1.35em/1 var(--font-display);
+}
+
+/* 2人の共通点 */
+.kaeri__alike {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--t) * 0.4);
+  margin-top: calc(var(--t) * 0.75) !important;
+}
+
+.kaeri__alike li {
+  padding: 0.42em 0.7em 0.44em;
+  border: var(--bd) solid var(--ink);
+  background: #fffaf1;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: calc(var(--t) * 1.06);
+  line-height: 1.2;
+  word-break: keep-all;
+}
+
+.kaeri__body.is-in .kaeri__alike li {
+  animation: kPop 0.42s var(--ease-spring) calc(0.4s + var(--i) * 0.12s) backwards;
+}
+
+@keyframes kPop {
+  from {
+    opacity: 0;
+    transform: translateY(0.7em);
+  }
+}
+
+/* 切符：左右の縁に、半円の切り欠き */
+.kaeri__ticket {
+  --cut: 9px;
+  position: relative;
+  margin: clamp(10px, 1.7cqh, 28px) var(--pad);
+  padding: 0 20px 4px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.kaeri__ticket::before,
+.kaeri__ticket::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -2.5px;
+  width: calc(var(--cut) + 2.5px);
+  height: calc(var(--cut) * 2 + 5px);
+  translate: 0 -50%;
+  border: 2.5px solid var(--ink);
+  border-left: 0;
+  border-radius: 0 99px 99px 0;
+  background: #fffaf1;
+  box-shadow: -3px 0 0 #fffaf1;
+}
+
+.kaeri__ticket::after {
+  left: auto;
+  right: -2.5px;
+  rotate: 180deg;
+}
+
+/* 切符の頭：発車の時刻と、行き先 */
+.kaeri__ticket p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2.5px solid var(--ink);
+  font-weight: 700;
+  font-size: calc(var(--t) * 0.92);
+  line-height: 2;
+  white-space: nowrap;
+}
+
+.kaeri__ticket p span {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.kaeri__ticket .kaeri__arrow {
+  width: 1.05em;
+  height: 0.75em;
+  stroke-width: 6;
+}
+
+/* 上から順に、言葉とその説明を1行ずつ */
+.kaeri__ticket dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0 1em;
+}
+
+.kaeri__ticket div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: calc(var(--t) * 1.95);
+}
+
+.kaeri__ticket div + div {
+  border-top: 2px solid color-mix(in srgb, var(--ink) 22%, var(--paper));
+}
+
+.kaeri__ticket dt {
+  font: 400 calc(var(--t) * 1.12) / 1.2 var(--font-display);
+}
+
+.kaeri__ticket dd {
+  font-weight: 700;
+  font-size: calc(var(--t) * 0.9);
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.kaeri__go {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  border-top: var(--bd) solid var(--ink);
+}
+
+.kaeri__go .kaeri__cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  height: calc(var(--a) * 2.1);
+  font-size: calc(var(--a) * 0.72);
+  white-space: nowrap;
+}
+
+.kaeri__go .kaeri__cell + .kaeri__cell {
+  padding: 0 calc(var(--pad) * 0.9);
+  border-left: var(--bd) solid var(--ink);
+  font: 700 var(--t) / 1 var(--font-body);
+}
+
+/* ── 閉じる ── */
+.kaeri__close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: #fffaf1;
+  transition: background-color 0.2s;
+}
+
+.kaeri__close svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 3.6;
+}
+
+.kaeri.is-keys .kaeri__close:focus {
+  outline-offset: 3px;
+}
+
+.kaeri__close:active {
+  background: #ffd800;
+}
+
+@media (hover: hover) {
+  .kaeri__close:hover {
+    background: #ffd800;
+  }
+}
+
+/* ── 横長の画面：言葉が左、電車が右 ── */
+@media (min-aspect-ratio: 1/1) {
+  .kaeri {
+    --panel: min(58cqw, 112cqh);
+    --pad: clamp(18px, 3.9cqw, 90px);
+    --w: calc(var(--panel) - 2 * var(--pad) - var(--bd));
+    --q: min(var(--w) / 8.85, 10cqh);
+    --a: min(4.1cqw, 6.6cqh);
+    --s: clamp(19px, min(1.9cqw, 3.1cqh), 38px);
+    --t: clamp(13.5px, min(1.6cqw, 2.5cqh), 32px);
+    --mark: calc(var(--s) * 2.9);
+  }
+
+  .kaeri__panel {
+    inset: 0 auto 0 0;
+    width: var(--panel);
+    border-top: 0;
+    border-right: var(--bd) solid var(--ink);
+  }
+
+  .kaeri__inner {
+    --top: clamp(12px, 3.4cqh, 48px);
+    --end: clamp(12px, 4.4cqh, 60px);
+    gap: 0;
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* 言葉は、あいた高さを 3：1 に分けた所に置く（答えに近づける） */
+  .kaeri__inner::before,
+  .kaeri__inner::after {
+    content: '';
+    flex: 1 0 0;
+  }
+
+  .kaeri__inner::before {
+    order: 1;
+    flex-grow: 3;
+  }
+
+  .kaeri__body {
+    order: 2;
+    margin-top: 0;
+  }
+
+  .kaeri__inner::after {
+    order: 3;
+  }
+
+  .kaeri__tail {
+    top: calc(var(--at, 50%) - 28px);
+    left: 100%;
+    rotate: none;
+  }
+
+  @keyframes kSpread {
+    from {
+      clip-path: circle(0 at 100% var(--from));
+    }
+    to {
+      clip-path: circle(150% at 100% var(--from));
+    }
+  }
+
+  .kaeri__dots li {
+    --d: min(var(--w) / 13.6, var(--a) * 1.25);
+  }
+
+  .kaeri__ticket dl {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1.4em;
+  }
+
+  .kaeri__ticket dt {
+    font-size: calc(var(--t) * 1.22);
+  }
+
+  .kaeri__ticket div {
+    grid-column: auto;
+    grid-template-columns: auto;
+    align-content: center;
+    gap: 0.1em;
+    min-height: calc(var(--t) * 3.3);
+  }
+
+  .kaeri__ticket div + div {
+    border-top: 0;
+  }
+
+  .kaeri__ticket div:nth-child(n + 3) {
+    border-top: 2px solid color-mix(in srgb, var(--ink) 22%, var(--paper));
+  }
+}
+
+/* ── 幅の広い縦長の画面（タブレットや、横に並べた窓）：右があくので、質問をもう一段大きく ── */
+@media (min-width: 600px) and (max-aspect-ratio: 1/1) {
+  .kaeri {
+    --q: min(var(--w) / 8.85, 7cqh);
+  }
+}
+
+/* ── 低いスマホ：結果の間を詰めて、並んだ2人を大きく映す ── */
+@media (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  .kaeri__inner[data-phase='end'] {
+    --end: 11px;
+    gap: 0;
+  }
+
+  .kaeri__inner[data-phase='end'] .kaeri__who {
+    margin-bottom: 2px !important;
+  }
+
+  .kaeri__why {
+    margin-top: 0.1em !important;
+  }
+
+  .kaeri__alike {
+    gap: 5px;
+    margin-top: 7px !important;
+  }
+
+  .kaeri__alike li {
+    padding: 0.26em 0.6em 0.3em;
+  }
+
+  .kaeri__ticket {
+    margin-block: 9px;
+  }
+
+  .kaeri__ticket p {
+    line-height: 1.8;
+  }
+
+  .kaeri__ticket div {
+    min-height: calc(var(--t) * 1.72);
+  }
+}
+
+@media (max-height: 600px) and (max-aspect-ratio: 1/1) {
+  .kaeri__station {
+    font-size: min(var(--q) * 1.12, var(--w) / (var(--len) + 1.95));
+  }
+}
+
+/* ── 横にしたスマホ：結果の駅名を小さく、切符を横に広げて、一緒に入れる ── */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .kaeri {
+    --mark: calc(var(--s) * 2.5);
+    --tile: calc(var(--a) * 4.7);
+  }
+
+  .kaeri__opt {
+    --bh: calc(var(--a) * 1.36);
+  }
+
+  .kaeri__station {
+    font-size: min(var(--q) * 0.95, var(--w) / (var(--len) + 1.95));
+  }
+
+  .kaeri__inner[data-phase='end'] .kaeri__who {
+    margin-bottom: 0 !important;
+  }
+
+  .kaeri__why {
+    margin-top: 0 !important;
+  }
+
+  .kaeri__alike {
+    gap: 5px;
+    margin-top: 5px !important;
+  }
+
+  .kaeri__alike li {
+    padding: 0.2em 0.5em 0.22em;
+    font-size: calc(var(--t) * 0.96);
+  }
+
+  .kaeri__ticket {
+    margin: 6px 10px 8px;
+    padding: 0 13px 2px;
+  }
+
+  .kaeri__ticket p {
+    line-height: 1.7;
+  }
+
+  .kaeri__ticket dl {
+    gap: 0 0.7em;
+  }
+
+  .kaeri__ticket div {
+    min-height: calc(var(--t) * 2.9);
+  }
+}
+
+/* 横にした、いちばん小さいスマホ */
+@media (max-height: 340px) and (min-aspect-ratio: 1/1) {
+  .kaeri {
+    --s: 16px;
+    --mark: 40px;
+  }
+}
+
+/* ── 大きい画面：線と札を太く、大きく ── */
+@media (min-width: 640px) and (min-height: 600px) {
+  .kaeri {
+    --bd: 4px;
+  }
+
+  .is-voice .kaeri__tail {
+    scale: 1;
+  }
+
+  .kaeri__tail path {
+    stroke-width: var(--bd);
+  }
+
+  .kaeri__track ol::before {
+    height: 4px;
+  }
+
+  .kaeri__track li {
+    width: 13px;
+    height: 13px;
+    border-width: 3px;
+  }
+
+  .kaeri__dots li {
+    border-width: 2.5px;
+  }
+
+  .kaeri__close {
+    top: 22px;
+    right: 22px;
+    width: 54px;
+    height: 54px;
+    border-width: 3px;
+  }
+
+  .kaeri__close svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kaeri *,
+  .kaeri *::before,
+  .kaeri *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

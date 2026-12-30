@@ -1,12 +1,12 @@
 /* ─────────────────────────────────────────────
-   駅のページ（station.html）
-   その人のテーマカラーのベタ塗りの上に、
-   駅名標・発車標・電光掲示板など「駅のサイン」の形で情報を並べる
+   駅のページ（station.html）の枠：上のナビ・駅名標・写真・スタンプ・となりの駅
+   その人のテーマカラーのベタ塗りの上に、駅名標・路線図・電光掲示板など「駅のサイン」の形で情報を並べる
+   中身（路線）は line.css、終点のポールは pole.css、背景は backdrop.css
    ───────────────────────────────────────────── */
 
 body.station {
-  --c: #ffb547; /* テーマカラー（JSで切り替え） */
-  --c-ink: #2a1f14; /* テーマカラーの上の文字色 */
+  --c: var(--paper); /* テーマカラー（JSで切り替え）。その人の色が決まるまでは、紙の色 */
+  --c-ink: var(--ink); /* テーマカラーの上の文字色 */
   --c-deep: color-mix(in srgb, var(--c) 58%, var(--ink));
   --c-soft: color-mix(in srgb, var(--c) 55%, #fff);
   --card: #fffaf1;
@@ -15,7 +15,20 @@ body.station {
   overflow-x: clip;
   background: var(--c);
   color: var(--ink);
+}
+
+/* 駅を移るときだけ、色が移り変わる。開いた最初の1回は、はじめからその人の色（main.js の終わり） */
+body.station.is-ready {
   transition: background-color 0.6s var(--ease-out);
+}
+
+/* iPhone の Safari は、画面の端に触れている固定の要素があると、画面の上下の帯の色を最初の1回しか見ない。
+   紙のざらつきを端から少し離して、駅を移っても、帯がその駅の色になるようにする。切れ目が見えないように、端へ向けて薄くする */
+@supports (-webkit-touch-callout: none) {
+  body.station .grain {
+    inset: 6px 0;
+    mask: linear-gradient(#0000, #000 60px calc(100% - 60px), #0000);
+  }
 }
 
 /* ── 上のナビ ── */
@@ -49,12 +62,16 @@ body.station {
   line-height: 1;
 }
 
+/* はじめて来た人に、12人のうちの1人のページだと分かるように */
 .nav__logo-text small {
-  margin-top: 4px;
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 9px;
-  letter-spacing: 0.3em;
+  width: fit-content;
+  margin-top: 5px;
+  padding: 2px 6px 3px;
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--ink);
+  font: 700 12px/1.25 var(--font-body);
+  white-space: nowrap;
 }
 
 .nav__ride {
@@ -74,9 +91,11 @@ body.station {
   transition: transform 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-spring);
 }
 
-.nav__ride:hover {
-  transform: translate(-1px, -2px);
-  box-shadow: 4px 6px 0 var(--ink);
+@media (hover: hover) {
+  .nav__ride:hover {
+    transform: translate(-1px, -2px);
+    box-shadow: 4px 6px 0 var(--ink);
+  }
 }
 
 .nav__ride svg {
@@ -102,17 +121,39 @@ body.station {
   transition: opacity 0.35s var(--ease-out), translate 0.45s var(--ease-out);
 }
 
-.is-leaving .body,
-.is-leaving .lower {
+/* となりの駅へ移るとき：進む向きへ出ていき、反対側から入ってくる（main.js の go） */
+.is-leaving .line {
   opacity: 0;
   translate: calc(var(--dir, 1) * -30px) 0;
 }
 
-.is-entering .body,
-.is-entering .lower {
+.is-entering .line {
   opacity: 0;
   translate: calc(var(--dir, 1) * 30px) 0;
-  transition: none;
+  transition: none !important;
+}
+
+/* 幅に合わせて大きさを測り直す文字は、変化をつけない（途中の大きさを測ってしまうため） */
+.line [data-fit] {
+  transition: none !important;
+}
+
+/* 「、」や空白 → 言葉の切れ目（<wbr>）の順に折り返す（text.js の soft） */
+.line .soft {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.line .soft > span {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* 長い文は、行を埋めながら、言葉の切れ目で折り返す（text.js の phrase） */
+.line .phrase {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-break: strict;
 }
 
 /* ── 吊り下げの駅名標 ── */
@@ -232,6 +273,9 @@ body.station {
   border-radius: 0 0 26px 26px;
   background: var(--c);
   box-shadow: 8px 10px 0 var(--ink);
+}
+
+body.is-ready .sign__band {
   transition: background-color 0.7s var(--ease-out);
 }
 
@@ -250,28 +294,21 @@ body.station {
   transition: background-color 0.2s, transform 0.25s var(--ease-spring);
 }
 
-.sign__nav:hover {
-  background: rgba(255, 255, 255, 0.22);
+@media (hover: hover) {
+  .sign__nav:hover {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  #prev:hover {
+    transform: translateX(-3px);
+  }
+
+  #next:hover {
+    transform: translateX(3px);
+  }
 }
 
-#prev:hover {
-  transform: translateX(-3px);
-}
-
-#next:hover {
-  transform: translateX(3px);
-}
-
-/* ── 真ん中：写真・右の2枚 ── */
-.body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
-  gap: 28px;
-  align-items: start;
-  margin-top: 40px;
-}
-
-/* 写真：ゆらゆら形が変わる丸い窓 */
+/* 写真：丸い窓 */
 .portrait {
   position: relative;
   margin: 0;
@@ -279,15 +316,6 @@ body.station {
   max-width: 600px;
   justify-self: center;
   width: 100%;
-}
-
-.portrait__blob {
-  position: absolute;
-  inset: 3% 2% 1% 6%;
-  border-radius: 52% 48% 45% 55% / 48% 55% 45% 52%;
-  background: var(--c-soft);
-  background-image: repeating-linear-gradient(-35deg, transparent 0 12px, rgba(255, 255, 255, 0.35) 12px 14px);
-  animation: morph 12s ease-in-out infinite alternate;
 }
 
 .portrait__img {
@@ -302,13 +330,6 @@ body.station {
   background-size: cover;
   background-position: center 20%;
   box-shadow: 10px 12px 0 var(--ink);
-  animation: morph 12s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes morph {
-  to {
-    border-radius: 45% 55% 52% 48% / 55% 48% 52% 45%;
-  }
 }
 
 .portrait__img .initial {
@@ -326,19 +347,24 @@ body.station {
   color: var(--c-deep);
 }
 
+.portrait__img .note--top {
+  top: 17%;
+  bottom: auto;
+}
+
 .portrait__role {
   position: absolute;
-  right: 4%;
-  top: 8%;
+  right: 2%;
+  top: 7%;
   margin: 0;
-  padding: 8px 18px;
-  border: 2.5px solid var(--ink);
+  padding: 0.45em 1.15em;
+  border: 3px solid var(--ink);
   border-radius: 999px;
   background: var(--card);
   font-weight: 700;
-  font-size: 15px;
+  font-size: clamp(18px, 1.9vw, 24px);
   rotate: 8deg;
-  box-shadow: 3px 4px 0 var(--ink);
+  box-shadow: 4px 5px 0 var(--ink);
 }
 
 /* 駅スタンプ */
@@ -394,426 +420,6 @@ body.station {
   }
 }
 
-/* 右の2枚 */
-.side {
-  display: grid;
-  gap: 26px;
-  padding-top: 24px;
-}
-
-/* 一言紹介：発車標 */
-.board-next {
-  border: 3px solid var(--ink);
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--card);
-  box-shadow: 6px 8px 0 var(--ink);
-  rotate: 1.2deg;
-}
-
-.board-next__head {
-  display: flex;
-  align-items: stretch;
-  background: var(--board);
-  color: var(--paper);
-}
-
-.board-next__type {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 4px;
-  margin: 0;
-  padding: 10px 14px 10px 12px;
-  background: var(--c);
-  color: var(--c-ink);
-  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
-  padding-right: 24px;
-}
-
-.board-next__type b {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--card);
-  color: #2f6fd1;
-  font-size: 12px;
-}
-
-.board-next__type span {
-  font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 1;
-}
-
-.board-next__type small {
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 10px;
-  margin-left: 2px;
-}
-
-.board-next__label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  padding: 8px 16px;
-}
-
-.board-next__label small {
-  font-size: 12px;
-  font-weight: 700;
-  align-self: flex-start;
-  margin-top: 6px;
-}
-
-.board-next__label span {
-  font-family: var(--font-display);
-  font-size: clamp(30px, 3.4vw, 40px);
-}
-
-.board-next__text {
-  margin: 0;
-  padding: 22px 24px 26px;
-  font-weight: 700;
-  font-size: 18px;
-  line-height: 1.85;
-  white-space: pre-line;
-}
-
-/* 名物 */
-.meibutsu {
-  border: 3px solid var(--ink);
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--card);
-  box-shadow: 6px 8px 0 var(--ink);
-  rotate: -1deg;
-}
-
-.meibutsu__head {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 12px;
-}
-
-.meibutsu__head .line-mark {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  translate: 0 -50%;
-}
-
-.meibutsu__head h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 44px;
-  line-height: 1.1;
-}
-
-.meibutsu__band {
-  margin: 0;
-  padding: 3px;
-  border-block: 3px solid var(--ink);
-  background: var(--c);
-  color: var(--c-ink);
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.24em;
-  text-align: center;
-}
-
-.meibutsu__works {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 16px;
-}
-
-.meibutsu__works > * {
-  aspect-ratio: 4 / 3;
-  border: 2.5px solid var(--ink);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.meibutsu__works img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.meibutsu__works .empty {
-  display: grid;
-  place-items: center;
-  background: repeating-linear-gradient(-45deg, transparent 0 10px, color-mix(in srgb, var(--c) 30%, transparent) 10px 12px);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--c-deep);
-}
-
-/* ── 下：乗り換え・運行状況 ── */
-.lower {
-  display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
-  gap: 32px;
-  align-items: start;
-  margin-top: 64px;
-}
-
-/* 乗り換え */
-.transfer {
-  border: 3px solid var(--ink);
-  border-radius: 26px;
-  overflow: hidden;
-  background: var(--card);
-  box-shadow: 6px 8px 0 var(--ink);
-}
-
-.transfer__head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 24px;
-  background: var(--board);
-  color: var(--paper);
-}
-
-.transfer__head svg {
-  width: 46px;
-  height: 46px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.transfer__head h2 {
-  display: grid;
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 36px;
-  line-height: 1.05;
-}
-
-.transfer__head small {
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.1em;
-}
-
-.transfer__list {
-  margin: 0;
-  padding: 8px 22px 14px;
-  list-style: none;
-}
-
-.transfer__item {
-  display: grid;
-  grid-template-columns: 52px 1fr;
-  gap: 4px 16px;
-  align-items: center;
-  padding: 14px 0;
-  border-bottom: 3px solid var(--ink);
-}
-
-.transfer__item:last-child {
-  border-bottom: none;
-}
-
-.transfer__ring {
-  grid-row: span 2;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 7px solid var(--tc);
-}
-
-.transfer__name {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  font-family: var(--font-display);
-  font-size: 28px;
-  line-height: 1.1;
-}
-
-.transfer__name small {
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-}
-
-.transfer__stops {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.transfer__stops a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 10px 2px 3px;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background-color 0.2s, transform 0.25s var(--ease-spring);
-}
-
-.transfer__stops a:hover {
-  background: var(--tc);
-  transform: translateY(-2px);
-}
-
-.transfer__stops .line-mark {
-  --size: 24px;
-}
-
-.transfer__stops .line-mark .line-mark__code {
-  font-size: 8px;
-}
-
-.transfer__none {
-  padding: 18px 0;
-  font-weight: 700;
-  color: color-mix(in srgb, var(--ink) 60%, transparent);
-}
-
-/* 運行状況：電光掲示板 */
-.led {
-  padding: 0 14px 14px;
-  border: 3px solid var(--ink);
-  border-radius: 14px;
-  background: #3e3848;
-  box-shadow: 6px 8px 0 var(--ink);
-  color: var(--paper);
-}
-
-.led__title {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 14px;
-  margin: 0;
-  padding: 14px 0 12px;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 32px;
-}
-
-.led__title small {
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 15px;
-}
-
-.led__screen {
-  position: relative;
-  padding: 6px 20px 16px;
-  border-radius: 6px;
-  background: #121015;
-  box-shadow: inset 0 0 0 3px #000, inset 0 6px 18px rgba(0, 0, 0, 0.8);
-  overflow: hidden;
-}
-
-/* LEDの粒々（文字の上に細かい格子をかぶせる） */
-.led__screen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle, transparent 0 1.2px, rgba(18, 16, 21, 0.4) 1.5px) 0 0 / 4px 4px;
-}
-
-.led__row {
-  display: grid;
-  grid-template-columns: 96px 104px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  padding: 16px 0;
-}
-
-.led__row + .led__row {
-  border-top: 1px solid #2c2932;
-}
-
-.led__row--head {
-  padding: 8px 0;
-  border-bottom: 2px solid #8a8494;
-  color: #d9d4de;
-  font-size: 15px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.led__row--head span:last-child {
-  text-align: center;
-}
-
-.led__kind {
-  justify-self: center;
-  padding: 2px 10px;
-  border-radius: 6px;
-  font-family: var(--font-display);
-  font-size: 26px;
-  line-height: 1.2;
-}
-
-.led__kind--good {
-  border: 2.5px solid #f4f0e8;
-  color: #f4f0e8;
-}
-
-.led__kind--bad {
-  background: #e8463c;
-  color: #fff;
-}
-
-.led__dest {
-  justify-self: center;
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 30px;
-  color: #ff9a2e;
-  text-shadow: 0 0 6px rgba(255, 154, 46, 0.6);
-}
-
-.led__note {
-  margin: 0;
-  font-family: 'DotGothic16', var(--font-body);
-  font-size: 23px;
-  line-height: 1.55;
-  color: #6dff6a;
-  text-shadow: 0 0 6px rgba(109, 255, 106, 0.55);
-  animation: flicker 6s steps(1) infinite;
-}
-
-@keyframes flicker {
-  0%,
-  96% {
-    opacity: 1;
-  }
-  97% {
-    opacity: 0.82;
-  }
-  98% {
-    opacity: 1;
-  }
-}
-
 /* ── となりの駅 ── */
 .next {
   display: flex;
@@ -821,9 +427,9 @@ body.station {
   justify-content: space-between;
   gap: 16px;
   margin-top: 64px;
-  padding: 14px;
+  padding: 20px 18px 18px;
   border: 3px solid var(--ink);
-  border-radius: 999px;
+  border-radius: 22px;
   background: var(--card);
   box-shadow: 6px 8px 0 var(--ink);
 }
@@ -844,22 +450,47 @@ body.station {
   transition: transform 0.25s var(--ease-spring);
 }
 
-.next__btn:last-child {
+.next__btn:last-of-type {
   padding: 0 6px 0 20px;
 }
 
-.next__btn:hover {
-  transform: translateY(-2px) rotate(-1.5deg);
+@media (hover: hover) {
+  .next__btn:hover {
+    transform: translateY(-2px) rotate(-1.5deg);
+  }
 }
 
 .next__btn .line-mark {
   --size: 40px;
 }
 
-/* 12駅のミニ路線図 */
+/* となりの駅の人が立つところ（scenes.js） */
+.next__top {
+  position: absolute;
+  top: -3px;
+  height: 0;
+}
+
+.next__top--l {
+  left: 96px;
+}
+
+.next__top--r {
+  right: 96px;
+}
+
+.next__top .chara {
+  --h: 104px;
+}
+
+/* 12駅の並び：車内の路線図のように、番号の丸の下に、縦書きの名前。押すと、その駅へ */
 .route {
+  --r: 36px;
   position: relative;
   display: flex;
+  flex: 0 1 640px;
+  justify-content: space-between;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -868,50 +499,63 @@ body.station {
 .route::before {
   content: '';
   position: absolute;
+  top: calc(var(--r) / 2);
   left: 12px;
   right: 12px;
-  top: 50%;
-  height: 4px;
+  height: 8px;
   translate: 0 -50%;
-  border-radius: 4px;
   background: var(--line);
 }
 
 .route a {
+  position: relative; /* 駅の丸を、線の上に出す */
   display: grid;
-  place-items: center;
-  width: 26px;
-  height: 44px;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  width: calc(var(--r) + 6px);
+  height: 100%;
+  color: var(--ink);
+  text-decoration: none;
 }
 
-.route a::before {
-  content: '';
-  width: 12px;
-  height: 12px;
+.route span {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  writing-mode: vertical-rl;
+}
+
+.route a[aria-current='page'] span {
+  font-weight: 900;
+}
+
+.route b {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--r);
+  height: var(--r);
+  border: 3px solid var(--ink);
   border-radius: 50%;
   background: var(--card);
-  border: 3px solid var(--ink);
+  font: 800 calc(var(--r) * 0.42) / 1 var(--font-num);
   transition: transform 0.35s var(--ease-spring);
 }
 
-.route a:hover::before {
-  transform: scale(1.35);
+@media (hover: hover) {
+  .route a:hover b {
+    background: var(--dot);
+    color: var(--dot-ink);
+    transform: translateY(-4px) scale(1.12);
+  }
 }
 
-.route a[aria-current='page']::before {
-  width: 18px;
-  height: 18px;
+.route a[aria-current='page'] b {
   background: var(--dot);
-}
-
-/* ── タブレット・スマホ ── */
-@media (max-width: 1020px) {
-  .body {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .lower {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  color: var(--dot-ink);
+  transform: scale(1.16);
 }
 
 @media (max-width: 720px) {
@@ -941,51 +585,11 @@ body.station {
   .sign__band {
     padding: 4px 6px;
   }
-  .body {
-    grid-template-columns: minmax(0, 1fr);
-    margin-top: 28px;
-  }
   .portrait {
     max-width: 440px;
   }
   .stamp {
     left: -1%;
-  }
-  .side {
-    padding-top: 10px;
-  }
-  .board-next__text {
-    font-size: 16px;
-  }
-  .lower {
-    margin-top: 40px;
-  }
-  .led {
-    padding: 0 8px 8px;
-  }
-  .led__title {
-    font-size: 24px;
-  }
-  .led__screen {
-    padding: 4px 12px 10px;
-  }
-  .led__row {
-    grid-template-columns: 64px minmax(0, 1fr);
-    gap: 6px 10px;
-  }
-  .led__row--head {
-    display: none;
-  }
-  .led__kind {
-    grid-row: span 2;
-    font-size: 20px;
-  }
-  .led__dest {
-    justify-self: start;
-    font-size: 20px;
-  }
-  .led__note {
-    font-size: 18px;
   }
   .next {
     border-radius: 24px;
@@ -993,14 +597,84 @@ body.station {
     justify-content: center;
   }
   .route {
+    --r: min(25px, 6.4vw);
+    flex-basis: 100%;
     order: -1;
-    width: 100%;
-    justify-content: center;
+  }
+  .route::before {
+    height: 6px;
+  }
+  .route span {
+    font-size: 14.5px;
   }
   .route a {
-    width: 22px;
+    width: var(--r);
+  }
+  .route b {
+    border-width: 2.5px;
+    font-size: 11.5px;
   }
   .next__btn {
+    gap: 7px;
+    padding-right: 12px;
     font-size: 13px;
+  }
+  .next__btn:last-of-type {
+    padding: 0 6px 0 12px;
+  }
+  .next__btn .line-mark {
+    --size: 36px;
+  }
+  .next__top--l {
+    left: 62px;
+  }
+  .next__top--r {
+    right: 62px;
+  }
+  .next__top .chara {
+    --h: 88px;
+  }
+}
+
+/* 上のロゴ：スマホでも、路線の名前まで出す（駅名標の金具にかかる幅では、丸だけ） */
+@media (min-width: 366px) and (max-width: 720px) {
+  .nav__logo {
+    gap: 7px;
+  }
+  .nav__logo .line-mark {
+    --size: 38px !important;
+  }
+  .nav__logo-text {
+    display: grid;
+    font-size: 18px;
+  }
+  .nav__logo-text small {
+    margin-top: 4px;
+    padding: 1px 5px 2px;
+    font-size: 11px;
+  }
+}
+
+/* 下の「となりの駅」：せまいタブレットでも、右のボタンが画面の外へ出ないように */
+@media (min-width: 721px) and (max-width: 980px) {
+  .next {
+    gap: 12px;
+    padding: 12px;
+  }
+  .next__btn {
+    flex: none;
+    gap: 8px;
+    padding-right: 15px;
+    font-size: 14px;
+  }
+  .next__btn:last-of-type {
+    padding: 0 6px 0 15px;
+  }
+  .route {
+    --r: 25px;
+    flex: 1 1 0;
+  }
+  .route a {
+    width: var(--r);
   }
 }

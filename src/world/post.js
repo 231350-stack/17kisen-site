@@ -128,14 +128,16 @@ export function createInkRenderer(renderer, scene, camera) {
   quadScene.add(quad);
   const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  // 線そのもの（電線）は「面の向き」の絵には描かない
-  const lines = [];
-  scene.traverse((o) => o.isLine && lines.push(o));
+  // 線そのもの（電線）は「面の向き」の絵には描かない＝輪郭の線を引かない
+  const plain = [];
+  scene.traverse((o) => o.isLine && plain.push(o));
 
   renderer.shadowMap.autoUpdate = false;
   const clear = new THREE.Color();
 
   return {
+    // 線でつぶれるほど細い物（眼鏡のふちなど）を、輪郭の線から外す
+    skip: (o) => plain.push(o),
     setSize() {
       renderer.getDrawingBufferSize(size);
       colorRT.setSize(size.x, size.y);
@@ -143,27 +145,29 @@ export function createInkRenderer(renderer, scene, camera) {
       material.uniforms.resolution.value.copy(size);
       material.uniforms.thickness.value = 1.2 * renderer.getPixelRatio();
     },
-    render(time) {
+    // 別の場面（診断の電車の中）を描くときは、その場面とカメラを渡す。line は線の太さ（1 がふつう）
+    render(time, view = scene, eye = camera, line = 1) {
+      material.uniforms.thickness.value = 1.2 * renderer.getPixelRatio() * line;
       material.uniforms.boil.value = Math.floor(time * 6) / 6;
-      material.uniforms.cameraNear.value = camera.near;
-      material.uniforms.cameraFar.value = camera.far;
+      material.uniforms.cameraNear.value = eye.near;
+      material.uniforms.cameraFar.value = eye.far;
 
       renderer.shadowMap.needsUpdate = true;
       renderer.setRenderTarget(colorRT);
-      renderer.render(scene, camera);
+      renderer.render(view, eye);
 
-      const bg = scene.background;
+      const bg = view.background;
       const alpha = renderer.getClearAlpha();
       renderer.getClearColor(clear);
-      scene.background = null;
-      scene.overrideMaterial = normalMat;
-      lines.forEach((l) => (l.visible = false));
+      view.background = null;
+      view.overrideMaterial = normalMat;
+      plain.forEach((o) => (o.visible = false));
       renderer.setClearColor(0x000000, 0);
       renderer.setRenderTarget(normalRT);
-      renderer.render(scene, camera);
-      lines.forEach((l) => (l.visible = true));
-      scene.overrideMaterial = null;
-      scene.background = bg;
+      renderer.render(view, eye);
+      plain.forEach((o) => (o.visible = true));
+      view.overrideMaterial = null;
+      view.background = bg;
       renderer.setClearColor(clear, alpha);
 
       renderer.setRenderTarget(null);

@@ -25,12 +25,12 @@ body.world {
   display: grid;
   place-items: center;
   background: radial-gradient(ellipse 42% 30% at 50% 50%, rgba(246, 236, 220, 0.82), rgba(246, 236, 220, 0) 100%);
-  transition: opacity 0.7s var(--ease-out), visibility 0.7s;
 }
 
 .gate.is-gone {
   opacity: 0;
   visibility: hidden;
+  transition: opacity 0.7s var(--ease-out), visibility 0.7s; /* 消えるときだけ */
 }
 
 .gate__inner {
@@ -57,7 +57,7 @@ body.world {
 .gate__sub {
   margin: 14px 0 30px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: clamp(15px, 1.25vw, 19px);
 }
 
 .gate__en {
@@ -72,6 +72,37 @@ body.world {
   --pill-h: 54px;
   padding: 0 30px;
   font-size: 16px;
+}
+
+/* 最寄駅診断の切符（shared/ticket.css）。町へ行く前にも、診断があると分かるように */
+.gate__find {
+  --th: 76px;
+  --tw: 66px;
+  margin-top: 24px;
+  font-size: 24px;
+  rotate: -1.4deg;
+}
+
+.gate__find:not(.ticket) {
+  visibility: hidden; /* 中身ができるまで */
+}
+
+/* 押せるもののしぐさ：切符と、運転の矢印 */
+:is(.gate__find, .controls__find, .controls__arrow) {
+  transition:
+    transform 0.25s var(--ease-spring),
+    box-shadow 0.25s var(--ease-spring),
+    background-color 0.2s;
+}
+
+:is(.gate__find, .controls__find, .controls__arrow):hover {
+  transform: translate(-1px, -2px);
+  box-shadow: 4px 6px 0 var(--ink);
+}
+
+:is(.gate__find, .controls__find, .controls__arrow):active {
+  transform: translate(2px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
 }
 
 /* ── 走行中のHUD ── */
@@ -146,53 +177,37 @@ body.is-riding .hud {
   animation: stamp 0.6s var(--ease-spring);
 }
 
+/* もう押してある駅に着いたときは、点が弾む */
+.hud__dots li.is-here:not(.is-new) {
+  animation: dotHop 0.55s var(--ease-spring);
+}
+
+@keyframes dotHop {
+  35% {
+    transform: translateY(-5px) scale(1.3);
+  }
+}
+
 @keyframes stamp {
   0% {
     transform: scale(2.2) rotate(-30deg);
   }
 }
 
-/* ── 運転ボタン：前の駅 / 最寄駅をさがす / 次の駅 ── */
+/* ── 下の操作：電車を動かす（矢印・駅名・矢印）と、その下に診断の切符 ── */
 .hud--bottom {
   bottom: 0;
   display: grid;
   justify-items: center;
-  padding: 0 20px 24px;
+  gap: 14px;
+  padding: 0 20px max(22px, env(safe-area-inset-bottom));
 }
 
 .controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 308px auto;
   align-items: center;
   gap: 12px;
-}
-
-.controls button {
-  border: 2.5px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 3px 4px 0 var(--ink);
-  transition:
-    transform 0.25s var(--ease-spring),
-    box-shadow 0.25s var(--ease-spring),
-    background-color 0.2s;
-}
-
-.controls button:hover {
-  transform: translate(-1px, -2px);
-  box-shadow: 4px 6px 0 var(--ink);
-}
-
-.controls button:active {
-  transform: translate(2px, 3px);
-  box-shadow: 1px 1px 0 var(--ink);
-}
-
-.controls svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .controls__arrow {
@@ -201,68 +216,115 @@ body.is-riding .hud {
   width: 58px;
   height: 58px;
   padding: 0;
+  border: 2.5px solid var(--ink);
   border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 3px 4px 0 var(--ink);
 }
 
 .controls__arrow svg {
   width: 26px;
   height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
+/* 矢印の間。駅名の長さが変わっても、矢印が動かないように、幅を決めておく */
+.controls__stop {
+  --name: 20px;
+  display: grid;
+  height: 58px;
+  container-type: inline-size;
+}
+
+.controls__stop > * {
+  box-sizing: border-box;
+  grid-area: 1 / 1;
+  min-width: 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* 診断の切符（shared/ticket.css） */
 .controls__find {
+  --th: 74px;
+  --tw: 62px;
+  font-size: 24px;
+}
+
+.controls__find:not(.ticket) {
+  visibility: hidden;
+}
+
+/* キーボードで選んでいるものの輪 */
+:where(.world a, .world button):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+/* 走っている間：次に止まる駅。押すボタンと見分けがつくように、車内の電光表示の形にする（乗り換えのドアの上と同じ） */
+.controls__stop > .coming {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 58px;
-  padding: 0 24px 0 20px;
-  border-radius: 999px;
-  background: var(--line) !important;
-  font-weight: 700;
-  font-size: 16px;
+  justify-content: center;
+  gap: 0.7em;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #ff9a2e;
+  font: 400 min(var(--name) * 1.2, (100cqw - 32px) / (var(--n, 6) * 1.06 + 3)) / 1.2 'DotGothic16', monospace;
+  letter-spacing: 0.06em;
 }
 
-.controls__find svg {
-  width: 22px;
-  height: 22px;
+.coming b {
+  font-weight: 400;
 }
 
 /* ── 停車したら出る「駅名＋降りる」 ── */
 .arrive {
-  position: fixed;
-  left: 50%;
-  bottom: 104px;
-  z-index: 12;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 8px 6px 6px;
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
+  padding: 0 8px 0 5px;
   background: var(--paper);
   color: var(--ink);
   text-decoration: none;
   box-shadow: 4px 5px 0 var(--ink);
-  translate: -50% 0;
-  animation: arrive-in 0.5s var(--ease-spring);
-  white-space: nowrap;
+  animation: arrive-in 0.45s var(--ease-spring);
 }
 
-.arrive[hidden] {
+.controls__stop > [hidden] {
   display: none;
 }
 
-.arrive__name {
-  font-family: var(--font-display);
-  font-size: 20px;
+.arrive__mark {
+  --size: 44px;
 }
 
+.arrive__name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: min(var(--name), calc((100cqw - var(--rest, 184px)) / var(--n, 6))); /* --rest は、名前のほかが使う幅 */
+}
+
+/* 上のふちにのせる */
 .arrive__badge {
-  padding: 3px 10px;
+  position: absolute;
+  top: -15px;
+  left: 56px;
+  padding: 5px 11px;
   border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
   font-size: 11px;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .arrive__badge[hidden] {
@@ -287,193 +349,28 @@ body.is-riding .hud {
   transform: translateX(3px);
 }
 
+/* 降りるとき：「降りる」のランプが2回点滅してから、ドアが閉まる */
+.arrive.is-blinking .arrive__go {
+  animation: lampBlink 0.5s steps(1, end) both;
+}
+
+@keyframes lampBlink {
+  0%,
+  50% {
+    background: #fffaf1;
+    color: var(--ink);
+  }
+  25%,
+  75% {
+    background: var(--c, var(--line));
+    color: var(--c-ink, var(--ink));
+  }
+}
+
 @keyframes arrive-in {
   from {
-    translate: -50% 20px;
-    scale: 0.85;
-    opacity: 0;
+    scale: 0.92;
   }
-}
-
-/* ── 最寄駅診断：切符のようなカード ── */
-.quiz {
-  width: min(520px, calc(100vw - 32px));
-  max-width: none;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  overflow: visible;
-}
-
-.quiz::backdrop {
-  background: rgba(46, 40, 56, 0.35);
-}
-
-.quiz[open] {
-  animation: ticket-in 0.55s var(--ease-spring);
-}
-
-@keyframes ticket-in {
-  from {
-    transform: translateY(40px) rotate(-6deg) scale(0.9);
-    opacity: 0;
-  }
-}
-
-.quiz__ticket {
-  position: relative;
-  padding: 30px 30px 32px;
-  border: 3px solid var(--ink);
-  border-radius: 22px;
-  background: var(--paper);
-  box-shadow: 8px 10px 0 var(--ink);
-}
-
-.quiz__close {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  width: 36px;
-  height: 36px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  font-size: 22px;
-  line-height: 1;
-}
-
-.quiz__close:hover {
-  background: rgba(46, 40, 56, 0.08);
-}
-
-/* 質問の進み具合：駅のように並んだ丸 */
-.quiz__progress {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  width: min(240px, 70%);
-  margin: 0 0 26px;
-  padding: 0;
-  list-style: none;
-}
-
-.quiz__progress::before {
-  content: '';
-  position: absolute;
-  left: 6px;
-  right: 6px;
-  top: 50%;
-  height: 4px;
-  translate: 0 -50%;
-  border-radius: 4px;
-  background: var(--line);
-}
-
-.quiz__progress li {
-  position: relative;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 3px solid var(--ink);
-  background: var(--paper);
-  transition: background-color 0.3s, transform 0.4s var(--ease-spring);
-}
-
-.quiz__progress li.is-done {
-  background: var(--ink);
-}
-
-.quiz__progress li.is-now {
-  transform: scale(1.35);
-  background: var(--line);
-}
-
-.quiz__body {
-  transition: opacity 0.25s, translate 0.35s var(--ease-out);
-}
-
-.quiz__body.is-out {
-  opacity: 0;
-  translate: -24px 0;
-}
-
-.quiz__kicker {
-  margin: 0 0 6px;
-  font-family: var(--font-num);
-  font-weight: 800;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: var(--line);
-}
-
-.quiz__q {
-  margin: 0 0 22px;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(26px, 5vw, 34px);
-  line-height: 1.25;
-}
-
-.quiz__options {
-  display: grid;
-  gap: 10px;
-}
-
-.quiz__opt {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 0 18px;
-  border: 2.5px solid var(--ink);
-  border-radius: 16px;
-  background: #fffaf1;
-  font-weight: 700;
-  font-size: 17px;
-  text-align: left;
-  transition: transform 0.25s var(--ease-spring), background-color 0.2s;
-}
-
-.quiz__opt::before {
-  content: '';
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 3px solid var(--ink);
-  flex-shrink: 0;
-}
-
-.quiz__opt:hover {
-  transform: translateX(4px) rotate(-0.6deg);
-  background: color-mix(in srgb, var(--line) 22%, #fffaf1);
-}
-
-/* 結果 */
-.quiz__result {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-}
-
-.quiz__result .line-mark {
-  --size: 84px;
-  margin: 6px 0 14px;
-  animation: stamp 0.7s var(--ease-spring);
-}
-
-.quiz__station {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(36px, 8vw, 52px);
-  line-height: 1.1;
-}
-
-.quiz__go {
-  margin-top: 22px;
-  --pill-h: 54px;
-  padding: 0 28px;
-  font-size: 16px;
 }
 
 @keyframes bob {
@@ -482,7 +379,52 @@ body.is-riding .hud {
   }
 }
 
+/* ── スタンプが12駅そろったときのお知らせ ── */
+.toast {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  z-index: 40;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  translate: -50% 0;
+  padding: 12px 20px;
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 4px 5px 0 var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: center;
+  animation:
+    toastIn 0.5s var(--ease-spring) both,
+    toastOut 0.4s ease-in 4.1s forwards;
+}
+
+@keyframes toastIn {
+  from {
+    translate: -50% -30px;
+    opacity: 0;
+  }
+}
+
+@keyframes toastOut {
+  to {
+    translate: -50% -20px;
+    opacity: 0;
+  }
+}
+
 @media (max-width: 640px) {
+  /* 縦長の画面では、うしろの駅と文字が重なるので、白い光を横に広げる */
+  .gate {
+    background: radial-gradient(ellipse 76% 25% at 50% 51%, rgba(246, 236, 220, 0.92), rgba(246, 236, 220, 0.76) 54%, rgba(246, 236, 220, 0) 100%);
+  }
+  .gate__find {
+    --th: 70px;
+    --tw: 60px;
+    font-size: 21px;
+  }
   .hud--top {
     padding: 14px;
   }
@@ -494,25 +436,185 @@ body.is-riding .hud {
     width: 10px;
     height: 10px;
   }
+  .hud--bottom {
+    gap: 12px;
+    padding: 0 14px max(18px, env(safe-area-inset-bottom));
+  }
   .controls {
-    gap: 10px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 9px;
+    width: 100%;
+    max-width: 400px;
   }
   .controls__arrow {
-    width: 54px;
-    height: 54px;
+    width: 52px;
+    height: 52px;
+  }
+  .controls__stop {
+    --name: 17px;
+    height: 52px;
   }
   .controls__find {
-    height: 54px;
-    padding: 0 18px 0 16px;
-    font-size: 15px;
+    --th: 66px;
+    --tw: 56px;
+    font-size: 20px;
   }
   .arrive {
-    bottom: 96px;
+    --rest: 146px;
+    gap: 8px;
+    padding: 0 6px 0 4px;
   }
+  .arrive__mark {
+    --size: 38px;
+  }
+  .arrive__go {
+    gap: 4px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
+}
+
+/* 矢印の間がせまいときは、「降りる」の → を省いて、名前を大きく保つ */
+@container (max-width: 232px) {
   .arrive__name {
-    font-size: 17px;
+    --rest: 129px;
   }
-  .quiz__ticket {
-    padding: 24px 22px 26px;
+  .arrive__go span {
+    display: none;
+  }
+}
+
+/* もっとせまいとき（幅320の画面）は、番号の丸も省く */
+@container (max-width: 200px) {
+  .arrive__name {
+    --rest: 92px;
+    padding-left: 8px;
+  }
+  .arrive__mark {
+    display: none;
+  }
+}
+
+/* 横向きのスマホ：最初の画面は、2つのボタンを横に並べる */
+@media (max-height: 480px) and (orientation: landscape) {
+  .gate {
+    background: radial-gradient(ellipse 40% 50% at 50% 52%, rgba(246, 236, 220, 0.86), rgba(246, 236, 220, 0.62) 54%, rgba(246, 236, 220, 0) 100%);
+  }
+
+  .gate__inner {
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 18px;
+  }
+
+  .gate__inner > :is(.gate__mark, .gate__title, .gate__sub) {
+    grid-column: 1 / -1;
+  }
+
+  .gate__mark {
+    --size: 54px;
+    margin-bottom: 8px;
+  }
+
+  .gate__title {
+    font-size: 80px;
+  }
+
+  .gate__sub {
+    margin: 10px 0 20px;
+  }
+
+  .gate__find {
+    --th: 66px;
+    --tw: 56px;
+    margin-top: 0;
+    font-size: 20px;
+  }
+}
+
+/* 横向きのスマホ：電車に重ならないように、診断の切符を左下、運転を右下に分ける */
+@media (max-height: 480px) and (orientation: landscape) {
+  .hud--bottom {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  }
+  .controls {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 9px;
+    width: min(376px, calc(100vw - 262px));
+  }
+  .controls__arrow {
+    width: 50px;
+    height: 50px;
+  }
+  .controls__stop {
+    --name: 17px;
+    height: 50px;
+  }
+  .controls__find {
+    --th: 62px;
+    --tw: 52px;
+    font-size: 18px;
+  }
+  .arrive {
+    --rest: 146px;
+    gap: 8px;
+    padding: 0 6px 0 4px;
+  }
+  .arrive__mark {
+    --size: 38px;
+  }
+  .arrive__go {
+    gap: 4px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 374px) {
+  .hud--top {
+    padding-inline: 12px;
+  }
+  .hud__dots {
+    gap: 2px;
+    padding: 7px 8px;
+  }
+  .hud__dots li {
+    width: 9px;
+    height: 9px;
+  }
+  .controls {
+    gap: 7px;
+  }
+  .controls__arrow {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* ── 町のキャラクターを押すと、写真を撮られる（people.js） ── */
+.shot {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  background: var(--paper);
+  pointer-events: none;
+  animation: shot 0.55s ease-out both;
+}
+
+@keyframes shot {
+  from { opacity: 0.8; }
+  to { opacity: 0; }
+}
+
+/* ── 動きを減らす設定 ── */
+@media (prefers-reduced-motion: reduce) {
+  .arrive.is-blinking .arrive__go,
+  .hud__dots li.is-here,
+  .toast {
+    animation: none;
   }
 }

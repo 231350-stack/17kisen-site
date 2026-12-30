@@ -1,0 +1,50 @@
+/* ── 線と電車（track.js）。太さは --w で決まる ── */
+.ltrack {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ltrack path {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: var(--w);
+}
+
+.lrun {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.lcar {
+  position: absolute;
+  width: calc(var(--w) * 0.88);
+  height: calc(var(--w) * 1.232);
+  margin: calc(var(--w) * -0.616) 0 0 calc(var(--w) * -0.44);
+  overflow: visible;
+  will-change: transform;
+}
+
+.lcar rect,
+.lcar path {
+  fill: #fffaf1;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.lcar .roof {
+  fill: var(--line);
+  stroke-width: 3;
+}
+
+.lcar .glass {
+  fill: #ffd800;
+  stroke-width: 3;
+}

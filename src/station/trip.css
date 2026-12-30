@@ -1,0 +1,957 @@
+/* ─────────────────────────────────────────────
+   発信していること（trip.js）：濃い色の地に、大きな写真と、支線の路線図
+   ───────────────────────────────────────────── */
+.ltrip {
+  --ground: #3e3848; /* 写真が、いちばん明るく見えるように */
+  --go: 26px; /* 支線の太さ */
+  --gap: 12px; /* 札の間 */
+  --col: 40px; /* 1駅ぶんの、いちばんせまい幅。入りきらないときは、横に送る */
+  --yg: 0px; /* 年の変わり目に、足す間 */
+  position: relative;
+  padding: 56px 0 104px var(--tx);
+  color: #fffaf1;
+}
+
+.ltrip::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--bleed) * -1) -1px;
+  background: var(--ground);
+}
+
+.ltrip > * {
+  position: relative;
+}
+
+/* 左に行き先の名前、右に写真（画面の右の端まで）。写真のすぐ下を、支線が通る */
+.lview {
+  --up: 24px; /* 支線の箱が、写真に重なる高さ。歩く人がいるときは、その背の高さ */
+  --mid: calc(var(--up) + var(--go) / 2); /* 支線のまん中の高さ */
+  display: grid;
+  grid-template: 'info screen' auto 'branch branch' auto / minmax(0, 316px) minmax(0, 1fr);
+  gap: 0 40px;
+}
+
+.lview.has-guide {
+  --up: 142px;
+}
+
+.lview__screen {
+  position: relative;
+  z-index: 4; /* せまい画面では、線の上にかぶせる。電車は、写真の下を通る */
+  grid-area: screen;
+  align-self: stretch;
+  margin-right: calc(var(--bleed) * -1);
+  background: #121015;
+  clip-path: inset(0 round 18px 0 0 0);
+  touch-action: pan-y; /* 横にはらうと、前や次の旅へ */
+}
+
+/* 写真は横長の16:9。左の文が長いときは、その高さまで伸びる */
+.lview__screen::before {
+  content: '';
+  display: block;
+  padding-top: 56.25%;
+}
+
+/* はじめて見えたとき：電車のドアのように、左右に開く。窓は素通しで、開く前から写真が見えている */
+.lview__door {
+  position: absolute;
+  z-index: 3;
+  inset: 0 50% 0 0;
+  overflow: hidden;
+  border-right: 3px solid var(--ink);
+  translate: -101% 0;
+  pointer-events: none;
+}
+
+.lview__door + .lview__door {
+  inset: 0 0 0 50%;
+  border-right: 0;
+  border-left: 3px solid var(--ink);
+  translate: 101% 0;
+}
+
+.lview__door::before {
+  content: '';
+  position: absolute;
+  inset: 12% 22% 40%;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 0 0 0 100vmax var(--c); /* 窓のまわりだけを塗る */
+}
+
+/* 撮ったときの光 */
+.lview__flash {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: #fffaf1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lview__pic {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lview__pic canvas {
+  display: block;
+  width: 88%;
+}
+
+/* 仮の枠の文字は、歩く人の頭より上に */
+.has-guide .pblank {
+  box-sizing: border-box;
+  padding-bottom: 26%;
+}
+
+/* 街の名前を光らせるとき：点は画面いっぱいに敷く（led.js の pad） */
+.lview__pic.is-led {
+  place-items: start;
+}
+
+.lview__pic.is-led canvas {
+  width: auto;
+}
+
+/* 写真のどこを押しても、Vlogが開く */
+.lview__go {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+}
+
+.lview__go[hidden] {
+  display: none;
+}
+
+.lview__go:focus-visible {
+  outline-offset: -8px;
+}
+
+/* 自動送りを止めるボタンと、Vlogを見るボタン。下のふちは人が歩くので、上に */
+.lview__tools {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  right: calc(var(--bleed) + 4px);
+  display: flex;
+  gap: 12px;
+  pointer-events: none; /* 「見る」は、下にある .lview__go が受ける */
+}
+
+.lview__watch::before {
+  content: '';
+  margin-right: 10px;
+  border: solid transparent;
+  border-width: 7px 0 7px 12px;
+  border-left-color: var(--ink);
+}
+
+.lview__go[hidden] + .lview__tools .lview__watch {
+  display: none;
+}
+
+.lview__infos {
+  display: grid;
+  grid-area: info;
+  align-items: start;
+  min-width: 0;
+  padding: 4px 0 calc(var(--up) + 6px); /* 下は、支線の上を歩く人のぶん */
+}
+
+.lview__info {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+/* 自動で進むのを、止める・動かす */
+.lview__pause {
+  gap: 9px;
+  padding: 0 17px 0 16px;
+  pointer-events: auto;
+}
+
+.lview__pause::before {
+  content: '';
+  box-sizing: border-box;
+  flex: none;
+  width: 13px;
+  height: 14px;
+  border-inline: 4.5px solid currentColor;
+}
+
+.lview__pause[aria-pressed='true']::before {
+  height: auto;
+  border: solid transparent;
+  border-width: 7px 0 7px 12px;
+  border-left-color: currentColor;
+}
+
+.lview__info:not(.is-now) {
+  visibility: hidden;
+}
+
+.lview__name i {
+  display: none; /* 国の名前のあいだの「・」。スマホで1行にするときだけ出す */
+  font-style: normal;
+}
+
+.lview__info p {
+  margin: 0;
+}
+
+.lview__kind {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.lview .lview__name {
+  margin-top: 4px;
+  font: 400 66px/1.16 var(--font-display);
+}
+
+.lview .lview__name[data-k='3'] {
+  font-size: 45px;
+  line-height: 1.24;
+}
+
+.lview .lview__sub {
+  margin-top: 12px;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.lview__info p > span {
+  white-space: nowrap;
+}
+
+.lview .lview__late {
+  margin-top: 14px;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+/* 運行状況の「遅延」と同じ色 */
+.lview__late b {
+  display: block;
+  width: fit-content;
+  margin-bottom: 4px;
+  padding: 1px 8px 2px;
+  border-radius: 4px;
+  background: #ff9a2e;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* そのときの料理：画面の角に、写真を1枚はさむ */
+.lview__food {
+  position: absolute;
+  right: calc(var(--bleed) + 4px);
+  bottom: 18px;
+  width: 24%;
+  margin: 0;
+  border: 5px solid #fffaf1;
+  border-radius: 6px;
+  rotate: 3deg;
+}
+
+.lview__food img {
+  display: block;
+  width: 100%;
+}
+
+.lview__food b {
+  display: none; /* スマホだけ、文の上の札のかわりに、写真につける */
+}
+
+.lview__watch {
+  padding: 0 20px;
+}
+
+:is(.lview__watch, .lview__pause) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fffaf1;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  box-shadow: 3px 4px 0 var(--ink);
+  transition:
+    transform 0.25s var(--ease-spring),
+    box-shadow 0.25s var(--ease-spring);
+}
+
+/* Vlogの長さ */
+.lview__watch small {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 2px solid color-mix(in srgb, var(--ink) 30%, #fffaf1);
+  font: 800 17px/1.2 var(--font-num);
+  font-variant-numeric: tabular-nums;
+  translate: 0 1px; /* 数字の書体は、かなより少し上に出る */
+}
+
+@media (hover: hover) {
+  .lview__go:hover + .lview__tools .lview__watch,
+  .lview__pause:hover {
+    transform: translate(-1px, -2px);
+    box-shadow: 4px 6px 0 var(--ink);
+  }
+}
+
+.lview__go:active + .lview__tools .lview__watch,
+.lview__pause:active {
+  transform: translate(2px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+/* 支線：太い線から枝分かれして、写真の下を画面の右へ。Vlog1本が、線から下がる1枚の札。点が行った所
+   （いくつかの国を回ったVlogは、1枚の札に並べる）。上のふちを、写真の前を通って、人が歩く */
+.lbranch {
+  position: relative;
+  grid-area: branch;
+  margin: calc(var(--up) * -1) calc(var(--bleed) * -1) 0 calc(var(--tx) * -1);
+}
+
+/* 横に送るときも、太い線には重ならないように、線の右の端から始める */
+.lbranch__scroll {
+  position: relative;
+  margin-left: calc(var(--sx) + var(--w) / 2);
+  padding: calc(var(--mid) - 24px) var(--bleed) 6px calc(var(--tx) - var(--sx) - var(--w) / 2);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-right: 58px; /* キーボードで駅へ移ったときに、送るボタンの下にかくれないように */
+  scrollbar-width: none;
+}
+
+.lbranch__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* 太い線からの枝分かれ */
+.lbranch::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--mid) - var(--go) * 1.9);
+  left: calc(var(--sx) + var(--w) / 2 - var(--go));
+  box-sizing: border-box;
+  width: calc(var(--go) * 2.4);
+  height: calc(var(--go) * 2.4);
+  border: solid var(--c);
+  border-width: 0 0 var(--go) var(--go);
+  border-bottom-left-radius: 100%;
+}
+
+.lbranch__line {
+  --long: calc(var(--n) * var(--col) + (var(--m) - 1) * var(--gap) + var(--y) * var(--yg)); /* 札を全部並べた長さ */
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--mid) - var(--go) / 2);
+  left: var(--l, calc(var(--go) * 0.9));
+  width: calc(max(100%, var(--long) + var(--tx) - var(--sx) - var(--w) / 2 + var(--bleed)) - var(--l, var(--go) * 0.9));
+  height: var(--go);
+  background: var(--c);
+}
+
+/* 人の足元。人は、写真の前に出す */
+.lbranch__ground {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--mid) - var(--go) / 2);
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.lbranch__ground .chara {
+  --h: 124px;
+}
+
+/* 右に続きがあるとき（せまい画面）：画面の右の端で、線の上に送るボタンを置く */
+.lbranch .lbranch__more {
+  position: absolute;
+  z-index: 5; /* 丸の上半分は、写真の前に出る */
+  top: calc(var(--mid) - 22px);
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fffaf1;
+}
+
+.lbranch .lbranch__more[hidden] {
+  display: none;
+}
+
+.lbranch__more::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border: solid var(--ink);
+  border-width: 3.5px 3.5px 0 0;
+  rotate: 45deg;
+}
+
+/* 1駅ぶんの幅 --col は、札の中でも札の間でも同じ割合でのびる */
+.lbranch ol {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between; /* 札が少ない人は、間を空けて、両端を文の端にそろえる */
+  gap: var(--gap);
+  min-width: calc(var(--n) * var(--col) + (var(--m) - 1) * var(--gap) + var(--y) * var(--yg));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lbranch li {
+  position: relative;
+  flex: var(--k) 1 0;
+  min-width: calc(var(--k) * var(--col));
+  max-width: calc(var(--k) * 92px);
+}
+
+.lbranch li button {
+  position: relative;
+  display: grid;
+  grid-template: 48px minmax(0, 1fr) / repeat(var(--k), minmax(0, 1fr));
+  justify-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+/* 線の上の、白い枠 */
+.lbranch li button::before {
+  content: '';
+  position: absolute;
+  z-index: -1; /* 選んだときの黄色い枠の下に */
+  inset: calc(24px - var(--go) * 0.31) calc(50% / var(--k) - var(--go) * 0.31) auto;
+  height: calc(var(--go) * 0.62);
+  border-radius: 99px;
+  background: #fffaf1;
+}
+
+/* 1枚の札に、点がいくつか並ぶとき */
+.lbranch__dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lbranch li button:has(.lbranch__dots i + i)::before {
+  inset-inline: calc(50% - var(--go) * 0.8);
+}
+
+.lbranch li:not(.is-now) .lbranch__dots i + i,
+.lbranch li:not(.is-now) .lbranch__dots i:has(+ i) {
+  scale: 0.86;
+}
+
+/* 年：その年の札の下に線を引いて、はじめに年を書く */
+.has-years {
+  --gap: 8px;
+  --yg: 20px;
+}
+
+.has-years .lbranch__scroll {
+  padding-bottom: 50px;
+}
+
+.lbranch .is-year:not(:first-child) {
+  margin-left: var(--yg);
+}
+
+.has-years li::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 15px);
+  right: calc(var(--gap) * -1);
+  left: 0;
+  height: 3px;
+  background: #7c728d;
+}
+
+.has-years .is-last::after {
+  right: 0;
+}
+
+.lbranch__year {
+  position: absolute;
+  top: calc(100% + 22px);
+  left: 0;
+  font: 800 22px/1.2 var(--font-num);
+}
+
+/* 札 */
+.lbranch li button::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 48px 0 0;
+  border-radius: 10px;
+  background: #574e66;
+  box-shadow: 0 4px 0 var(--ink);
+  transition:
+    background-color 0.25s,
+    transform 0.25s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .lbranch li:hover button::after {
+    background: #675d78;
+  }
+}
+
+/* 選んだVlog：線の上の枠と札が、黄色くなる */
+.lbranch ol::before {
+  content: '';
+  position: absolute;
+  top: calc(24px - var(--go) * 0.5 - 4px);
+  left: var(--a, 0px);
+  width: var(--z, 0px);
+  height: calc(var(--go) + 8px);
+  box-sizing: border-box;
+  border: 4px solid var(--ink);
+  border-radius: 99px;
+  background: #ffd800;
+  transition:
+    left 0.5s cubic-bezier(0.65, 0, 0.2, 1),
+    width 0.5s cubic-bezier(0.65, 0, 0.2, 1);
+}
+
+.lbranch li.is-now button::after {
+  background: #ffd800;
+}
+
+.lbranch li i {
+  align-self: center;
+  width: calc(var(--go) * 0.31);
+  height: calc(var(--go) * 0.31);
+  border-radius: 50%;
+  background: var(--ink);
+  transition: scale 0.35s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .lbranch li:hover i {
+    scale: 1.5;
+  }
+}
+
+.lbranch .is-now i {
+  scale: 1.5;
+}
+
+.lbranch li span {
+  padding: 13px 0 14px;
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  writing-mode: vertical-rl;
+  transition:
+    opacity 0.2s,
+    color 0.2s;
+}
+
+.lbranch li .is-cut {
+  opacity: 0;
+}
+
+.lbranch .is-now span {
+  color: var(--ink);
+  font-weight: 900;
+}
+
+/* ── 紹介の文と、学んだこと：広い画面では横に並べる ── */
+.lsay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  gap: 72px;
+  margin-top: 84px;
+}
+
+.lsay__title,
+.llearn__title {
+  margin: 0 0 14px;
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1.5;
+}
+
+.llearn__title {
+  margin-top: 4px;
+  font-size: 39px;
+}
+
+.llearn__label {
+  margin: 0;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.ltrip .lbody {
+  font-size: 17.5px;
+}
+
+.ltrip mark {
+  --mk: var(--c);
+  background-image: linear-gradient(transparent 84%, var(--mk) 84%);
+}
+
+/* チャンネル */
+.lch {
+  margin: 18px 0 0;
+  font-weight: 700;
+  font-size: 17px;
+  word-break: keep-all;
+}
+
+.lch > span {
+  display: block;
+}
+
+.lch a {
+  line-height: 2;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--c);
+  text-underline-offset: 7px;
+  transition: text-decoration-color 0.2s;
+}
+
+@media (hover: hover) {
+  .lch a:hover {
+    text-decoration-color: #fffaf1;
+  }
+}
+
+/* ── 動き ── */
+@media (prefers-reduced-motion: no-preference) {
+  .lview.is-shut .lview__door {
+    translate: 0 0;
+  }
+
+  .lview.is-shut.is-in .lview__door {
+    translate: -101% 0;
+    transition: translate 0.6s 0.08s cubic-bezier(0.6, 0, 0.2, 1);
+  }
+
+  .lview.is-shut.is-in .lview__door + .lview__door {
+    translate: 101% 0;
+  }
+
+  /* 写真の上のボタンは、ドアが開いてから（窓ごしに、半分だけ見えないように） */
+  .lview.is-shut .lview__tools {
+    opacity: 0;
+  }
+
+  .lview.is-shut.is-in .lview__tools {
+    opacity: 1;
+    transition: opacity 0.25s 0.5s;
+  }
+
+  /* 支線：太い線から右へのびる */
+  .lbranch.is-shut .lbranch__line {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .lbranch.is-shut.is-in .lbranch__line {
+    clip-path: inset(0);
+    transition: clip-path 0.9s cubic-bezier(0.5, 0, 0.1, 1);
+  }
+
+  .lbranch.is-shut :is(ol, .lbranch__more) {
+    opacity: 0;
+  }
+
+  .lbranch.is-shut.is-in :is(ol, .lbranch__more) {
+    opacity: 1;
+    transition: opacity 0.35s 0.45s;
+  }
+}
+
+/* ── タブレット ── */
+@media (max-width: 1080px) {
+  .lview {
+    grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
+    gap: 0 30px;
+  }
+
+  .lview .lview__name {
+    font-size: 48px;
+  }
+
+  .lview .lview__name[data-k='3'] {
+    font-size: 34px;
+  }
+
+  .lsay {
+    gap: 44px;
+  }
+
+  .lsay__title {
+    font-size: 25px;
+  }
+
+  .llearn__title {
+    font-size: 30px;
+  }
+}
+
+/* ── せまい画面：写真を画面いっぱいに。線は、写真の下を通る ── */
+@media (max-width: 900px) {
+  /* 行き先の名前 → 写真 → 札 の順。何の写真かが、見る前に分かるように */
+  .lview {
+    grid-template: 'info' auto 'screen' auto 'branch' auto / minmax(0, 1fr);
+    gap: 0;
+  }
+
+  /* 行の数がちがっても、写真のすぐ上にそろえる */
+  .lview__infos {
+    align-items: end;
+    padding: 24px 0 20px;
+  }
+
+  /* いくつかの行き先は、「・」でつないで1行に */
+  .lview .lview__name:is([data-k='2'], [data-k='3']) br {
+    display: none;
+  }
+
+  .lview__name:is([data-k='2'], [data-k='3']) i {
+    display: inline;
+  }
+
+  .ltrip {
+    padding-top: 0;
+  }
+
+  .lview__screen {
+    margin: 0 calc(var(--bleed) * -1) 0 calc((var(--bleed) + var(--tx)) * -1);
+    clip-path: none;
+    overflow: hidden;
+  }
+
+  .lview__food {
+    right: 14px;
+    bottom: 14px;
+  }
+
+  /* 枝分かれの角は、写真のうしろになる。まっすぐ右へ出る */
+  .lbranch::before {
+    display: none;
+  }
+
+  .lbranch__line {
+    --l: 0px;
+  }
+
+  .lview.has-guide {
+    --up: 118px;
+  }
+
+  .lbranch__ground .chara {
+    --h: 108px;
+  }
+
+  .lsay {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+}
+
+/* ── スマホ ── */
+@media (max-width: 720px) {
+  .ltrip {
+    --go: 16px;
+    --gap: 8px;
+    --col: 44px; /* 1駅ぶんの幅 */
+    padding-bottom: 60px;
+  }
+
+  /* 写真が主役なので、前を歩く人は小さく */
+  .lview.has-guide {
+    --gh: clamp(58px, 15vw, 92px);
+    --up: calc(var(--gh) + 8px);
+  }
+
+  .lbranch__ground .chara {
+    --h: var(--gh);
+  }
+
+  .lview__infos {
+    padding: 18px 0 14px;
+  }
+
+  .lview .lview__name {
+    margin-top: 0;
+    font-size: 42px;
+  }
+
+  .lview .lview__name[data-k='3'] {
+    font-size: 25px;
+    line-height: 1.6;
+  }
+
+  /* 街の名前は、入るときは国の名前と同じ行に。高さの差を小さくして、上の空きを減らす */
+  .lview__info {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: baseline;
+    column-gap: 12px;
+  }
+
+  .lview__kind,
+  .lview .lview__late,
+  .lview__name[data-k='3'] {
+    width: 100%;
+  }
+
+  .lview .lview__name {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .lview .lview__sub {
+    margin-top: 0;
+    font-size: 15.5px;
+  }
+
+  .lview .lview__late {
+    margin-top: 4px;
+    font-size: 15.5px;
+    line-height: 1.75;
+  }
+
+  /* 札は、料理の写真のほうにつけて、1行ぶん詰める */
+  .lview__late b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .lview__food {
+    right: 12px;
+    bottom: 34px; /* 下のふちの、送るボタンにかからない高さ */
+    width: 22%; /* まん中の題字にかからない大きさ */
+    border-width: 4px;
+  }
+
+  .lview__food b {
+    position: absolute;
+    right: -8px;
+    bottom: -13px;
+    display: block;
+    padding: 1px 7px 2px;
+    border-radius: 4px;
+    background: #ff9a2e;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .lview__tools {
+    top: 14px;
+    right: 14px;
+    gap: 9px;
+  }
+
+  :is(.lview__watch, .lview__pause) {
+    min-height: 42px;
+    font-size: 14px;
+  }
+
+  .lview__watch {
+    padding: 0 14px;
+  }
+
+  .lview__watch small {
+    margin-left: 9px;
+    padding-left: 9px;
+  }
+
+  .lview__pause {
+    gap: 7px;
+    padding: 0 13px 0 12px;
+  }
+
+  /* とても細いスマホでは、止めるボタンは印だけに */
+  @media (max-width: 374px) {
+    .lview__pause {
+      padding: 0 13px;
+    }
+
+    .lview__pause span {
+      display: none;
+    }
+  }
+
+  /* 札は、指で横に送る */
+  .lbranch ol::before {
+    border-width: 3px;
+  }
+
+  .lbranch li span {
+    font-size: 17px;
+  }
+
+  .lsay {
+    gap: 40px;
+    margin-top: 30px;
+  }
+
+  .lsay__title,
+  .llearn__title {
+    margin-bottom: 10px;
+    font-size: 23px;
+  }
+
+  .llearn__title {
+    font-size: min(29px, calc((100vw - 92px) / 11.8)); /* 「言葉が完璧じゃなくても、」が1行に入る大きさ */
+  }
+
+  .llearn__label {
+    font-size: 15px;
+  }
+
+  .ltrip .lbody {
+    font-size: 16.5px;
+  }
+
+  .lch {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+}

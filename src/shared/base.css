@@ -116,17 +116,29 @@ a {
   letter-spacing: -0.02em;
 }
 
-/* 駅番号と一緒に表示するときは「17」を小さくして番号を主役に */
+/* 駅番号と一緒に表示するときは、上に小さく「17」、下に大きく番号。
+   間に線を入れると分数（17/1）に見えるので、大きさの差だけで分ける */
+.line-mark:has(.line-mark__no) {
+  align-content: center;
+  gap: calc(var(--size) * 0.02);
+  box-shadow: inset 0 0 0 calc(var(--size) * 0.1) var(--ring);
+  line-height: 1;
+}
+
 .line-mark:has(.line-mark__no) .line-mark__code {
-  font-size: calc(var(--size) * 0.25);
+  font-size: calc(var(--size) * 0.2);
+  letter-spacing: 0.04em;
 }
 
 .line-mark__no {
   display: block;
-  font-size: calc(var(--size) * 0.34);
-  border-top: calc(var(--size) * 0.013) solid currentColor;
-  padding-top: calc(var(--size) * 0.03);
-  margin-top: calc(var(--size) * 0.02);
+  font-size: calc(var(--size) * 0.42);
+  letter-spacing: -0.04em;
+}
+
+/* 途中で行を変えない（text.js） */
+.nb {
+  white-space: nowrap;
 }
 
 .visually-hidden {

@@ -1,0 +1,128 @@
+/* ── 人物：写真と、なぞった線画（figure.js） ── */
+.figure {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fffaf1;
+}
+
+button.figure {
+  cursor: pointer;
+}
+
+.figure__photo,
+.figure__line,
+.figure__line svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.figure__line {
+  position: absolute;
+  inset: 0;
+}
+
+/* 下から上へ、人が出てくる */
+.figure__photo {
+  translate: 0 100%;
+  transition: translate 0.95s cubic-bezier(0.16, 0.9, 0.3, 1);
+}
+
+.figure.is-on .figure__photo {
+  translate: 0 0;
+}
+
+/* 景色があるとき：はじめは、窓の中の写真に写っている人と同じ大きさ・同じ位置。そこから手前へ出てくる */
+.figure__in {
+  display: block;
+  clip-path: circle(calc(var(--round) / 2 - 18px) at 50% calc(100% - var(--sill) - var(--round) / 2));
+  transition: clip-path 0.62s cubic-bezier(0.45, 0, 0.6, 1);
+}
+
+.figure__in .figure__photo {
+  transform-origin: 50% 0;
+  translate: 0 var(--vy);
+  scale: var(--vs);
+  transition:
+    translate 0.8s cubic-bezier(0.3, 1.32, 0.45, 1),
+    scale 0.8s cubic-bezier(0.3, 1.32, 0.45, 1);
+}
+
+.figure.is-on .figure__in {
+  clip-path: circle(var(--fw) at 50% calc(100% - var(--sill) - var(--round) / 2));
+}
+
+.figure.is-on .figure__in .figure__photo {
+  translate: 0 0;
+  scale: 1;
+}
+
+/* 線画があるときは、その場で下から上へ写真に変わる。線を引き終わるころに出す */
+.figure .figure__photo:not(:last-child),
+button.figure .figure__photo {
+  translate: 0 0;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.7s cubic-bezier(0.65, 0, 0.2, 1);
+}
+
+.figure.is-on .figure__photo:not(:last-child) {
+  clip-path: inset(0);
+}
+
+.figure.is-on .figure__photo:not(:last-child) {
+  transition-delay: 0.95s;
+}
+
+.figure.is-line .figure__photo:not(:last-child) {
+  clip-path: inset(100% 0 0 0);
+  transition-delay: 0s;
+}
+
+.figure[aria-pressed]:not(.is-line).is-done .figure__photo:not(:last-child) {
+  transition-delay: 0s;
+}
+
+.figure__line path {
+  opacity: 0;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.figure.is-on .figure__line path {
+  animation: figureDraw 0.6s ease-out calc(var(--i) * 0.95s) forwards;
+}
+
+@keyframes figureDraw {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 1;
+  }
+  100% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* 明るい色の駅では、写真が消えたときに線を濃くする */
+[data-tone='light'] .figure.is-line {
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figure__photo,
+  .figure__in,
+  .figure__in .figure__photo {
+    transition: none;
+  }
+
+  .figure.is-on .figure__photo:not(:last-child) {
+    transition-delay: 0s;
+  }
+
+  .figure.is-on .figure__line path {
+    animation-delay: 0s;
+  }
+}

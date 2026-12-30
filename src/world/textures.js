@@ -11,10 +11,11 @@ const PAPER = '#F6ECDC';
 const DISPLAY = '"Dela Gothic One", "Zen Kaku Gothic New", sans-serif';
 const NUM = '"Bricolage Grotesque", "Zen Kaku Gothic New", sans-serif';
 const LINE_ANALOG = '#F05020'; // 路線カラーを少しくすませた色
+const LINES = import.meta.glob('../data/lines/*.svg', { query: '?raw', import: 'default' }); // 写真をなぞった線画
 
 // 日本語フォントは文字ごとに分割されて届くので、3Dに描く文字をまとめて先に読み込む
-export async function waitForFonts() {
-  const text = `17期線駅0123456789-←→ ${MEMBERS.map((m) => m.name + m.roman).join('')}`;
+export async function waitForFonts(more = '') {
+  const text = `17期線駅0123456789-←→ ${more}${MEMBERS.map((m) => m.name + m.roman).join('')}`;
   const loads = [
     `40px ${DISPLAY.split(',')[0]}`,
     `800 40px ${NUM.split(',')[0]}`,
@@ -53,6 +54,7 @@ function paperNoise(ctx, w, h, alpha = 0.06) {
 
 const ink = (w = 7, extra = {}) => ({ stroke: INK, strokeWidth: w, roughness: 1.1, bowing: 1.2, ...extra });
 
+// 駅番号の印は丸の中に、上に小さく「17」、下に大きく番号（駅のページの印と同じ形）。番号がなければ「17」だけ
 function drawLineMark(ctx, rc, cx, cy, r, no, seed = 1) {
   rc.circle(cx, cy, r * 2, { ...ink(r * 0.06), fill: PAPER, fillStyle: 'solid', seed });
   rc.circle(cx, cy, r * 1.62, {
@@ -65,10 +67,10 @@ function drawLineMark(ctx, rc, cx, cy, r, no, seed = 1) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (no) {
-    ctx.font = `800 ${r * 0.56}px ${NUM}`;
-    ctx.fillText(LINE.code, cx, cy - r * 0.24);
-    ctx.font = `800 ${r * 0.5}px ${NUM}`;
-    ctx.fillText(no, cx, cy + r * 0.28);
+    ctx.font = `800 ${r * 0.36}px ${NUM}`;
+    ctx.fillText(LINE.code, cx, cy - r * 0.36);
+    ctx.font = `800 ${r * 0.8}px ${NUM}`;
+    ctx.fillText(no, cx, cy + r * 0.16);
   } else {
     ctx.font = `800 ${r * 0.74}px ${NUM}`;
     ctx.fillText(LINE.code, cx, cy + r * 0.04);
@@ -154,7 +156,7 @@ export function boardTexture(member, renderer, onUpdate) {
     paperNoise(ctx, W, H, 0.05);
   };
 
-  frame(() => {
+  const backdrop = () => {
     ctx.fillStyle = member.color;
     ctx.fillRect(0, 0, W, H);
     rc.circle(W * 0.66, H * 0.26, 300, {
@@ -165,6 +167,10 @@ export function boardTexture(member, renderer, onUpdate) {
       stroke: 'none',
       seed: seed + 4,
     });
+  };
+
+  frame(() => {
+    backdrop();
     ctx.fillStyle = member.ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -174,21 +180,38 @@ export function boardTexture(member, renderer, onUpdate) {
 
   const tex = toTexture(c, renderer);
 
+  // 写真：背景を切り抜いたもの（cutout）は、その人の色の上に、頭が上に来るように置いて、なぞった線画を重ねる。ふつうの写真は、枠いっぱいに出す
   if (member.photo) {
-    const img = new Image();
-    img.onload = () => {
-      frame(() => {
-        const bw = W - 92;
-        const bh = H - 210;
-        const s = Math.max(bw / img.width, bh / img.height);
-        const dw = img.width * s;
-        const dh = img.height * s;
-        ctx.drawImage(img, 46 + (bw - dw) / 2, 46 + (bh - dh) / 2, dw, dh);
+    const load = (src) =>
+      new Promise((ok, ng) => {
+        const img = new Image();
+        img.onload = () => ok(img);
+        img.onerror = ng;
+        img.src = src;
       });
-      tex.needsUpdate = true;
-      onUpdate?.();
-    };
-    img.src = `${import.meta.env.BASE_URL}members/${member.photo}`;
+    const lines = member.cutout
+      ? LINES[`../data/lines/${member.no}.svg`]?.().then((svg) =>
+          load(`data:image/svg+xml,${encodeURIComponent(svg.replace('<svg', '<svg width="804" height="1776"').replaceAll('currentColor', '#fffaf1'))}`),
+        )
+      : null;
+    Promise.all([load(`${import.meta.env.BASE_URL}members/${member.photo}`), lines])
+      .then(([img, line]) => {
+        frame(() => {
+          if (member.cutout) {
+            backdrop();
+            const w = Math.max((W - 92) * 0.94, ((H - 238) * img.width) / img.height); // 腰までの写真でも、体が枠の下まで届く大きさに
+            for (const pic of [img, line]) if (pic) ctx.drawImage(pic, (W - w) / 2, 74, w, (w * img.height) / img.width);
+            return;
+          }
+          const bw = W - 92;
+          const bh = H - 210;
+          const s = Math.max(bw / img.width, bh / img.height);
+          ctx.drawImage(img, 46 + (bw - img.width * s) / 2, 46 + (bh - img.height * s) / 2, img.width * s, img.height * s);
+        });
+        tex.needsUpdate = true;
+        onUpdate?.();
+      })
+      .catch(() => {}); // 読めなければ、頭文字の絵のまま
   }
   return tex;
 }
@@ -198,6 +221,35 @@ export function lineMarkTexture(renderer) {
   const [c, ctx, rc] = makeCanvas(512, 512);
   drawLineMark(ctx, rc, 256, 256, 236, null, 5);
   return toTexture(c, renderer);
+}
+
+// 12駅のスタンプがそろったら、電車の前につける丸い板
+export function headmarkTexture(renderer) {
+  const S = 256;
+  const TEXT = '全駅制覇';
+  const [c, ctx, rc] = makeCanvas(S, S);
+  const draw = () => {
+    ctx.clearRect(0, 0, S, S);
+    rc.circle(S / 2, S / 2, S - 16, { ...ink(8), fill: PAPER, fillStyle: 'solid', seed: 7 });
+    rc.circle(S / 2, S / 2, S - 60, { stroke: LINE_ANALOG, strokeWidth: 20, roughness: 0.8, seed: 8 });
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 88px ${NUM}`;
+    ctx.fillText(LINE.code, S / 2, S / 2 - 14);
+    ctx.font = `26px ${DISPLAY}`;
+    ctx.fillText(TEXT, S / 2, S / 2 + 46);
+  };
+  draw();
+  const tex = toTexture(c, renderer);
+  // 日本語の書体は字ごとに分けて読み込まれるので、まだの字があれば読み込んでから描き直す
+  const font = `26px ${DISPLAY}`;
+  if (!document.fonts.check(font, TEXT))
+    document.fonts.load(font, TEXT).then(() => {
+      draw();
+      tex.needsUpdate = true;
+    });
+  return tex;
 }
 
 // 電車の前面の行先表示
@@ -210,6 +262,21 @@ export function plateTexture(renderer) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('17', 115, 54);
+  return toTexture(c, renderer);
+}
+
+// 診断のアドバルーンの板：1枚に1文字。back は裏（路線の色の地）
+export function panelTexture(ch, renderer, back = false) {
+  const S = 192;
+  const [c, ctx, rc] = makeCanvas(S, S);
+  ctx.fillStyle = back ? LINE_ANALOG : PAPER;
+  ctx.fillRect(0, 0, S, S);
+  rc.rectangle(12, 12, S - 24, S - 24, { stroke: back ? PAPER : LINE_ANALOG, strokeWidth: 9, roughness: 1, bowing: 0.6, seed: ch.charCodeAt(0) });
+  ctx.fillStyle = back ? PAPER : INK;
+  ctx.font = `400 ${S * 0.66}px ${DISPLAY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(ch, S / 2, S * 0.525);
   return toTexture(c, renderer);
 }
 

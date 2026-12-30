@@ -1,0 +1,1008 @@
+/* ─────────────────────────────────────────────
+   その人のページ（line.js）：始発のホーム、乗車券、行き先、下の電光表示
+   路線の駅は stops.css、線と電車は track.css、旅の写真は trip.css
+   ───────────────────────────────────────────── */
+.line {
+  --pad: 28px;
+  --bleed: calc(max(0px, (100vw - 1240px) / 2) + var(--pad)); /* 本文の端から、画面の端まで */
+  --edge: 40px; /* ホームの端（点字ブロック）の高さ */
+  --fw: 640px; /* 人物の画像の幅（人は、そのまん中の75%） */
+  --cut: 0px; /* 人物の下を、ホームの端に隠す長さ */
+  --sx: 60px; /* 線のまん中（本文の左端から） */
+  --tx: 176px; /* 文の始まり */
+  --w: 38px; /* 線の太さ */
+  --w2: 25px; /* 17期線と並んで走るところの、1本の太さ */
+  --turn: 58px; /* 線の曲がり角の丸み */
+  --in: 60px; /* 線が左から入ってくる高さ */
+  --row: 1; /* 昔のことを、横の線に並べるか（せまい画面では 0） */
+  --sr: 60px; /* 小さい駅の丸 */
+  --ring: 124px; /* 大きい駅の輪 */
+  --plate: 46px; /* 区間の看板の文字 */
+  --hang: 42px; /* 看板のつり金具の長さ */
+  position: relative;
+  margin-inline: calc(var(--bleed) * -1); /* 帯を画面の端まで広げ、はみ出した分はここで切る */
+  padding-inline: var(--bleed);
+  overflow-x: clip;
+  color: var(--c-ink);
+}
+
+/* ── 始発 ── */
+.lhero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 472px) minmax(0, 1fr);
+  gap: 44px;
+  min-height: 706px;
+}
+
+/* 人は、ホームの端の向こうに立つ。丸も人も、下のふちから測って置く */
+.line .portrait {
+  --round: calc(var(--fw) * 0.74); /* 丸い窓の大きさ */
+  --sill: calc(var(--fw) * 0.17); /* 人物の画像の下のふちから、窓の下のふちまで */
+  align-self: end;
+  max-width: none;
+  height: 100%;
+  aspect-ratio: auto;
+  margin: 0;
+  color: var(--ink);
+}
+
+/* 人のうしろの丸い窓：駅番号の印と同じ二重の輪 */
+.line .portrait__img {
+  inset: auto auto calc(var(--edge) + var(--sill) - var(--cut)) calc(50% - var(--round) / 2);
+  width: var(--round);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background-color: var(--c-soft);
+  box-shadow: none;
+}
+
+.line .portrait__img::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 15px #fffaf1,
+    inset 0 0 0 19px var(--ink);
+}
+
+/* 窓の中の景色：切り抜いた人物と、ぴったり重なる位置に置く（4px は、窓のふち） */
+.portrait__view {
+  position: absolute;
+  bottom: calc(var(--sill) * -1 - 4px);
+  left: calc((var(--round) - var(--fw)) / 2 - 4px);
+  width: var(--fw);
+  height: auto;
+}
+
+.line .portrait:not(:has(.figure)) .portrait__img {
+  box-shadow: 10px 12px 0 var(--ink);
+}
+
+.line .portrait__img .initial {
+  font-size: 226px;
+}
+
+.line .portrait__img .note {
+  bottom: 13%;
+}
+
+/* ホームに立っている：体の下は、点字ブロックの向こう */
+.line .figure {
+  position: absolute;
+  bottom: var(--edge);
+  left: calc(50% - var(--fw) / 2);
+  width: var(--fw);
+  margin-bottom: calc(var(--cut) * -1);
+  clip-path: inset(0 0 var(--cut));
+  overflow: hidden;
+}
+
+.line .portrait__role {
+  inset: auto auto calc(var(--edge) + var(--sill) - var(--cut) + var(--round) * 0.84) -44px; /* 窓の左上。髪にはかからない */
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.line .stamp {
+  left: 6px;
+  bottom: calc(var(--edge) + 28px);
+  width: 96px;
+  box-shadow: none; /* 紙に押した印なので、厚みはつけない */
+}
+
+.lhero__edge {
+  position: absolute;
+  inset: auto calc(var(--bleed) * -1) 0;
+  height: var(--edge);
+  border-block: 4px solid var(--ink);
+  background: radial-gradient(circle at 50% 50%, #ffaa00 4.4px, transparent 5px) 50% 0 / 18px 18px #ffd800;
+}
+
+/* ホームの端を歩く人（scenes.js）。写真の手前を通る */
+.lhero__walk {
+  position: absolute;
+  z-index: 1;
+  inset: auto calc(var(--bleed) * -1) var(--edge);
+  height: 0;
+}
+
+.lhero__walk .chara {
+  --h: 114px;
+}
+
+/* 写真がまだの人：写真の代わりに、大きく立つ */
+.lhero__walk.is-solo .chara {
+  --h: clamp(220px, 23vw, 330px);
+}
+
+.line .portrait {
+  pointer-events: none; /* うしろの人も押せるように、写真だけを押せるようにする */
+}
+
+.line .portrait > * {
+  pointer-events: auto;
+}
+
+.lhero__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: calc(var(--edge) + 40px);
+}
+
+.line .sign {
+  color: var(--ink);
+}
+
+/* つり金具：右上の「電車に戻る」に重ならないように、まん中へ寄せる */
+.line .sign__hanger--l {
+  left: max(32%, 150px);
+}
+
+.line .sign__hanger--r {
+  right: max(32%, 150px);
+}
+
+.line .sign__face {
+  padding-block: 20px;
+}
+
+.line .sign__mark {
+  --size: 100px;
+}
+
+/* キーボードで移ったとき、下の表示に隠れない位置で止まる */
+.line :is(a, button) {
+  scroll-margin-block: 24px 84px;
+}
+
+.line .sign__name h1 {
+  font-size: clamp(36px, 5vw, 66px);
+}
+
+.line .sign__name p {
+  margin-top: 4px;
+  font-size: 22px;
+}
+
+.lhero__say {
+  margin: auto 0;
+  padding: 34px 0 30px 4px;
+}
+
+.lhero__catch {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 66px;
+  line-height: 1.22;
+}
+
+.lhero__sub {
+  margin: 14px 0 0;
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.7;
+}
+
+/* 好きなこと：ホームの案内板。1番から順に並べて、入らない分は次の行へ */
+.llikes {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 28px;
+  padding: 14px 24px 16px 22px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: #3e3848;
+  box-shadow: 6px 8px 0 var(--ink);
+  color: #fffaf1;
+}
+
+.llikes h2 {
+  display: grid;
+  gap: 5px;
+  align-self: stretch;
+  align-content: center;
+  margin: 0;
+  padding-right: 24px;
+  border-right: 2px solid color-mix(in srgb, var(--paper) 34%, #3e3848);
+  font-weight: 900;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.llikes h2 small {
+  color: color-mix(in srgb, var(--paper) 80%, #3e3848);
+  font: 800 14px/1 var(--font-num);
+  letter-spacing: 0.04em;
+}
+
+.llikes ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 30px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 折り返した行は、アイコンの右にそろえる */
+.llikes li {
+  --no: 1.55em;
+  max-width: 100%;
+  padding-left: var(--no);
+  text-indent: calc(var(--no) * -1);
+  font-weight: 900;
+  font-size: 29px;
+  line-height: 1.55;
+}
+
+.llikes li > * {
+  text-indent: 0;
+}
+
+.llikes .ic {
+  display: inline-block;
+  width: 1.22em;
+  height: 1.22em;
+  margin-right: 0.33em;
+  vertical-align: -0.26em;
+}
+
+.llikes li small {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+/* 本文 */
+.llead {
+  margin: 0;
+  font-weight: 900;
+  font-size: 34px;
+  line-height: 1.5;
+}
+
+.lbody {
+  margin: 0;
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 1.95;
+}
+
+.lroute {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+}
+
+/* 地は画面の端まで。上の帯と1px重ねて、境目に地の色の細い線が見えないようにする */
+.lroute::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1px calc(var(--bleed) * -1) 0;
+  background: var(--paper);
+}
+
+/* ── GMOペパボ ── */
+.ljoin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 456px);
+  gap: 48px;
+  align-items: center;
+  padding: 84px 0 96px var(--tx);
+}
+
+.ljoin .llead {
+  font-size: 46px;
+  line-height: 1.5;
+}
+
+/* 入社したあとは、行き先まで17期線と並んで走る */
+.ldual {
+  position: relative;
+}
+
+.ldual::before,
+.ldual::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-block: 1px 0; /* 上の色の面は、下へ1pxはみ出している。その端から始める */
+  width: var(--w2);
+  /* 1こま＝線66px＋すき間12px。round で長さを少し調整して、終わりのこまが途中で切れないようにする */
+  background: linear-gradient(var(--lc, var(--c)) 84.6%, transparent 84.6%) 0 0 / 100% 78px repeat round;
+  /* Safari は長さをぴったり割れず、次のこまの頭が細く残る。さいごのすき間ごと切り落とす */
+  clip-path: inset(0 0 6px);
+}
+
+.ldual::before {
+  left: calc(var(--sx) - var(--w2) - 2px);
+}
+
+.ldual::after {
+  --lc: var(--line);
+  left: calc(var(--sx) + 2px);
+}
+
+/* 乗車券。地には、本物の切符のように細かい文字を敷く */
+.lticket {
+  position: relative;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #fffaf1;
+  box-shadow: 2px 3px 0 var(--ink); /* 薄い紙なので、看板より影を小さく */
+  rotate: 1.2deg;
+}
+
+.lticket p {
+  margin: 0;
+}
+
+.lticket__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 20px;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 11px 11px 0 0;
+  background: var(--c);
+  color: var(--c-ink);
+  font-weight: 900;
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.lticket__top b {
+  padding: 3px 10px 4px;
+  border: 2.5px solid var(--ink);
+  border-radius: 6px;
+  background: #fffaf1;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.lticket__in {
+  position: relative;
+  padding: 26px 24px 22px;
+}
+
+.lticket__tiny {
+  position: absolute;
+  inset: 6px 8px;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--c) 6%, #fffaf1);
+  font: 800 9px/14px var(--font-num);
+  letter-spacing: 0.08em;
+  word-break: break-all;
+}
+
+.lticket__in > p {
+  position: relative;
+}
+
+.lticket__way {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 400 33px/1.2 var(--font-display);
+  white-space: nowrap;
+}
+
+.lticket__way i {
+  flex: 1;
+  min-width: 24px;
+  height: 16px;
+  background: var(--ink);
+  clip-path: polygon(0 37%, calc(100% - 15px) 37%, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, calc(100% - 15px) 63%, 0 63%);
+}
+
+.lticket__via {
+  margin-top: 12px !important;
+  word-break: keep-all;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.lticket__foot {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px 14px;
+  border-top: 3px dashed var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.lticket__foot::before,
+.lticket__foot::after {
+  content: '';
+  position: absolute;
+  top: -14px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.lticket__foot::before {
+  left: -15px;
+  clip-path: inset(0 0 0 50%);
+}
+
+.lticket__foot::after {
+  right: -15px;
+  clip-path: inset(0 50% 0 0);
+}
+
+/* ── 行き先：線はここまで。題名は、画面の左端からいっぱいに ── */
+.lgoal {
+  position: relative;
+  color: var(--c-ink);
+}
+
+.lgoal__in {
+  padding: 84px var(--bleed) 60px;
+}
+
+.lgoal__label {
+  display: grid;
+  align-content: center;
+  min-height: var(--ring);
+  margin: 0;
+  padding-left: var(--tx);
+  font-weight: 700;
+  font-size: 24px;
+}
+
+/* 本文と同じ位置から始める。大きい行は、右の端まで届く大きさ */
+.lgoal__title {
+  margin: 6px 0 0;
+  padding-left: var(--tx);
+  font: 400 78px/1.34 var(--font-display);
+  letter-spacing: 0.03em;
+}
+
+.lgoal .goal__small {
+  letter-spacing: 0;
+  font-size: 40px;
+  line-height: 1.5;
+}
+
+.lgoal__text {
+  margin: 0;
+  max-width: calc(34em + var(--tx));
+  padding: 34px 0 0 var(--tx);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.95;
+}
+
+/* ── 最寄駅診断の切符：ホームの端を過ぎた所に、1枚置いてある ── */
+.shindan {
+  --th: 118px;
+  --tw: 104px;
+  --edge: 4px;
+  position: relative;
+  width: fit-content;
+  margin: 72px auto 0;
+  box-shadow: 7px 9px 0 var(--ink);
+  font-size: 38px;
+  rotate: -1.2deg;
+  transition:
+    transform 0.25s var(--ease-spring),
+    box-shadow 0.25s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .shindan:hover {
+    transform: translate(-2px, -4px);
+    box-shadow: 9px 13px 0 var(--ink);
+  }
+}
+
+.shindan:active {
+  transform: translate(3px, 4px);
+  box-shadow: 4px 5px 0 var(--ink);
+}
+
+/* ── となりの駅 ── */
+.line ~ .next {
+  position: relative;
+  margin-top: 56px;
+}
+
+.line ~ .next:has(.chara) {
+  margin-top: 124px; /* となりの駅の人が立つ */
+}
+
+/* ── 下の電光表示：車内の表示器のように、画面の下に細くつける ── */
+.lbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 4px max(var(--bar-pad, 28px), calc((100vw - 1184px) / 2)) calc(4px + env(safe-area-inset-bottom));
+  border-top: 3px solid var(--ink);
+  background: #3e3848;
+  color: #fffaf1;
+  translate: 0 105%;
+  visibility: hidden; /* iPhone の Safari では、画面の下のツールバーの裏まで見えるので、下げるだけではかくれない */
+  transition:
+    translate 0.5s var(--ease-out),
+    visibility 0s 0.5s;
+}
+
+.lbar.is-on {
+  translate: 0 0;
+  visibility: visible;
+  transition: translate 0.5s var(--ease-out);
+}
+
+.lbar__in {
+  display: grid;
+  grid-template-columns: auto minmax(0, 300px);
+  justify-content: start;
+  gap: 14px;
+  align-items: center;
+}
+
+.lbar p {
+  margin: 0;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.lbar__say {
+  min-width: 2em;
+}
+
+/* 「いま」は、黄色い丸の駅と同じ色で */
+.is-here .lbar__say {
+  color: #ffd800;
+}
+
+.is-end .lbar__in {
+  cursor: pointer;
+}
+
+.lbar__led {
+  min-width: 0;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: #121015;
+}
+
+/* 本文を読んでいるあいだ、目に入りすぎない明るさに */
+.lbar__led canvas {
+  display: block;
+  width: 100%;
+  opacity: 0.84;
+}
+
+.lbar__map {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #fffaf1;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+  transition: transform 0.25s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .lbar__map:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.lbar__map:active {
+  transform: translateY(1px);
+}
+
+/* ── 動き ── */
+@media (prefers-reduced-motion: no-preference) {
+
+  .lticket.is-shut {
+    opacity: 0;
+    rotate: 9deg;
+    translate: 60px 20px;
+  }
+
+  .lticket.is-shut.is-in {
+    opacity: 1;
+    rotate: 1.2deg;
+    translate: 0 0;
+    transition:
+      opacity 0.2s 0.15s,
+      rotate 0.7s var(--ease-spring) 0.15s,
+      translate 0.7s var(--ease-spring) 0.15s;
+  }
+}
+
+/* ── タブレット ── */
+@media (max-width: 1080px) {
+  .line {
+    --tx: 132px;
+    --sx: 46px;
+    --w: 32px;
+    --w2: 22px;
+    --turn: 46px;
+    --sr: 50px;
+    --ring: 96px;
+    --plate: 38px;
+    --fw: 54vw;
+  }
+
+  .lhero {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+    gap: 32px;
+    min-height: 620px;
+  }
+
+  .line .portrait__img .initial {
+    font-size: 21vw;
+  }
+
+  .line .portrait__role {
+    left: -14px;
+  }
+
+  .line .stamp {
+    left: -4px;
+    width: 92px;
+  }
+
+  .lhero__walk .chara {
+    --h: 9.4vw;
+  }
+
+  .lhero__catch {
+    font-size: 48px;
+  }
+
+  /* 好きなことは、見出しを上に置いて、横いっぱいに並べる */
+  .llikes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    padding: 14px 18px 16px;
+  }
+
+  .llikes h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    font-size: 18px;
+  }
+
+  .llikes ol {
+    gap: 1px 24px;
+  }
+
+  .llikes li {
+    font-size: 27px;
+    line-height: 1.5;
+  }
+
+  .llikes li small {
+    display: block;
+    margin: -5px 0 5px;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .llead {
+    font-size: 27px;
+  }
+
+  .ljoin {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    gap: 32px;
+  }
+
+  .ljoin .llead {
+    font-size: 32px;
+  }
+
+  .lticket__way {
+    font-size: 27px;
+  }
+
+  .lgoal__title {
+    font-size: 6.15vw;
+  }
+
+  .lgoal .goal__small {
+    font-size: 3.4vw;
+  }
+}
+
+/* ── 細めのタブレット：横に並べていたものを、縦に積む ── */
+@media (max-width: 900px) {
+
+  .llikes li {
+    font-size: 24px;
+  }
+
+  .llikes ol {
+    column-gap: 20px;
+  }
+
+  .lticket {
+    max-width: 456px;
+  }
+
+  .ljoin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .line {
+    --row: 0;
+  }
+}
+
+/* ── スマホ ── */
+@media (max-width: 720px) {
+  .line {
+    --pad: 16px;
+    --edge: 32px;
+    --fw: min(390px, 100vw);
+    --cut: calc(var(--fw) * 0.16);
+    --tx: 52px;
+    --sx: 16px;
+    --w: 18px;
+    --w2: 12px;
+    --turn: 30px;
+    --in: 40px;
+    --sr: 40px;
+    --ring: 60px;
+    --plate: min(29px, 7.3vw); /* 「ペパボに決めた理由」が、線の右に入る大きさ */
+    --hang: 26px;
+  }
+
+  .lhero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    min-height: 0;
+  }
+
+  .lhero__text {
+    display: contents;
+  }
+
+  .lhero .sign-wrap {
+    order: 1;
+  }
+
+  /* 名前 → 写真 → ひとこと → 好きなこと の順に読む */
+
+  .line .portrait {
+    order: 2;
+    height: calc(var(--fw) * 0.85 + var(--edge) + 14px); /* 頭の上に、少しだけすきま */
+    max-height: none;
+  }
+
+  .lhero__edge {
+    position: relative;
+    order: 3;
+    inset: auto;
+    margin: calc(var(--edge) * -1) calc(var(--bleed) * -1) 0;
+    border-bottom: 4px solid var(--ink);
+    background-image: radial-gradient(circle at 50% 50%, #ffaa00 3.4px, transparent 4px);
+    background-size: 14px 14px;
+  }
+
+  .lhero__walk {
+    position: relative;
+    order: 3;
+    inset: calc(var(--edge) * -1) 0 auto;
+    margin-inline: calc(var(--bleed) * -1);
+  }
+
+  .lhero__walk .chara {
+    --h: 94px;
+  }
+
+  .lhero__walk.is-solo .chara {
+    --h: min(196px, 50vw);
+  }
+
+  .lhero__say {
+    order: 4;
+    margin: 0;
+    padding: 22px 0 0 2px;
+  }
+
+  .lhero__catch {
+    font-size: 41px;
+  }
+
+  .lhero__sub {
+    margin-top: 8px;
+    font-size: min(19px, 5.2vw);
+  }
+
+  .llikes {
+    order: 5;
+    margin: 22px 0 44px;
+    padding: 14px 16px 15px;
+  }
+
+  .llikes h2 {
+    font-size: 17px;
+  }
+
+  .llikes ol {
+    gap: 2px 20px;
+  }
+
+  .llikes li {
+    font-size: 24px;
+    line-height: 1.55;
+  }
+
+  .line .portrait__img .initial {
+    font-size: 150px;
+  }
+
+  .line .portrait__role {
+    bottom: calc(var(--edge) + var(--sill) - var(--cut) + var(--round) * 0.78);
+    left: max(-11px, calc(50% - 190px)); /* 幅が広くても、写真のそばに置く */
+  }
+
+  .line .stamp {
+    left: max(-2px, calc(50% - 181px));
+    bottom: calc(var(--edge) + 14px);
+    width: 84px;
+  }
+
+  .line .sign__mark {
+    --size: 76px;
+  }
+
+  .line .sign__name p {
+    font-size: 16px;
+  }
+
+  .llead {
+    font-size: 23px;
+  }
+
+  .ljoin {
+    gap: 30px;
+    padding-block: 44px 52px;
+  }
+
+  .ljoin .llead {
+    font-size: min(29px, 7.4vw);
+  }
+
+  .lticket__way {
+    gap: 9px;
+    font-size: min(23px, 6vw);
+  }
+
+  .lticket__in {
+    padding: 22px 16px 18px;
+  }
+
+  .lticket__top,
+  .lticket__foot {
+    padding-inline: 16px;
+  }
+
+  .lticket__foot {
+    font-size: 13px;
+  }
+
+  .lticket__via {
+    font-size: 14px;
+  }
+
+  .lgoal__in {
+    padding-block: 40px 56px;
+  }
+
+  .lgoal__label {
+    padding-left: calc(var(--tx) + 4px);
+    font-size: 19px;
+  }
+
+  .lgoal__title {
+    margin-top: 12px;
+    padding-left: 0;
+    font-size: min(10.6vw, 66px); /* 「世界へ届けられる」が、横いっぱいに入る大きさ */
+    line-height: 1.38;
+  }
+
+  .lgoal .goal__small {
+    font-size: min(6.2vw, 38px);
+    line-height: 1.7;
+  }
+
+  .lgoal__text {
+    padding: 20px 0 0;
+    font-size: 19px;
+    line-height: 1.75;
+  }
+
+  .shindan {
+    --th: min(92px, 23vw);
+    --tw: min(76px, 18vw);
+    margin-top: 48px;
+    box-shadow: 5px 7px 0 var(--ink);
+    font-size: min(28px, 6.6vw);
+  }
+
+  .line ~ .next {
+    margin-top: 32px;
+  }
+
+  .line ~ .next:has(.chara) {
+    margin-top: 104px;
+  }
+
+  .lbar {
+    --bar-pad: 12px;
+    gap: 10px;
+  }
+
+  .lbar__in {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .lbar__led {
+    padding: 7px 10px;
+  }
+
+  .lbar__map {
+    min-height: 42px;
+    padding: 0 12px;
+  }
+}
+
+/* 幅375px以下のスマホ：いくつめかと自動送りは、旅の種類と重ならないように、上の行に分ける */
+@media (max-width: 386px) {
+
+  .lticket__via {
+    text-wrap: balance;
+  }
+}

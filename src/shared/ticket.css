@@ -1,0 +1,120 @@
+/* ─────────────────────────────────────────────
+   最寄駅診断の切符（ticket.js）
+   大きさは font-size（「最寄駅診断」の文字）と、高さ --th・窓の幅 --tw で決める。使う側のクラスで上書きする（:where なので負ける）
+   診断の前は路線の色で目立たせ、済んだら紙の色に落ち着かせる
+   ───────────────────────────────────────────── */
+:where(.ticket) {
+  --th: 70px;
+  --tw: 58px;
+  --edge: 2.5px;
+  display: flex;
+  align-items: center;
+  height: var(--th);
+  padding: 0;
+  border: var(--edge) solid var(--ink);
+  border-radius: 0.64em;
+  background: var(--line);
+  box-shadow: 3px 4px 0 var(--ink);
+  color: var(--ink);
+  font-size: 22px;
+  text-decoration: none;
+}
+
+.ticket.is-done {
+  background: var(--paper);
+}
+
+/* 窓：12人の色が縦に流れる。帯も1コマも、窓とちょうど同じ高さ。「？」は動かない */
+.ticket__win {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--tw);
+  height: 100%;
+  overflow: hidden;
+  border-right: var(--edge) dashed var(--ink);
+  border-radius: calc(0.64em - var(--edge)) 0 0 calc(0.64em - var(--edge));
+  background: var(--paper);
+}
+
+.ticket__win span {
+  display: block;
+  height: 100%;
+}
+
+.ticket__win i {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: var(--c, var(--paper));
+  color: var(--c-ink, var(--ink));
+  font: 800 1.16em/1 var(--font-num);
+}
+
+.ticket__win i:not([style]) {
+  background: var(--paper); /* はじめと終わりの1コマ。駅のページの --c を受けつがない */
+}
+
+.ticket__win u {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 400 1.5em/1 var(--font-display);
+  text-decoration: none;
+}
+
+.ticket__text {
+  display: grid;
+  gap: 0.18em;
+  justify-items: start;
+  padding: 0 0.62em 0 0.68em;
+  line-height: 1.1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ticket small {
+  font-size: 0.7em;
+  font-weight: 700;
+}
+
+.ticket__text > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.ticket b {
+  font: 400 1em/1.1 var(--font-display);
+}
+
+.ticket em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: max(11px, 0.6em);
+  line-height: 1;
+}
+
+.ticket.is-done em {
+  display: none;
+}
+
+/* 押すと進む、の矢印 */
+.ticket__go {
+  flex-shrink: 0;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.62em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.25s var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .ticket:hover .ticket__go {
+    transform: translateX(0.18em);
+  }
+}

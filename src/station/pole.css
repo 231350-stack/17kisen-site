@@ -1,0 +1,581 @@
+/* ─────────────────────────────────────────────
+   終点のホームのポール（pole.js）
+   柱をはさむ金具（看板の ::before と ::after）で、看板を左右に張り出す
+   左は話題、右は乗り換え。伝言板（board.css）を出すときは、右が伝言板で、乗り換えは左の下
+   ───────────────────────────────────────────── */
+.pole {
+  --x: 54%; /* 柱の位置 */
+  --above: 28px; /* 前の部分とのあき */
+  --board: #3e3848; /* 暗い板の面。ふちと影（--ink）より少し明るくして、板の角の形が分かるように */
+  --metal: color-mix(in srgb, var(--paper) 45%, var(--board)); /* 金具 */
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--x) - 26px) minmax(0, 1fr);
+  gap: 0 52px;
+  align-items: start;
+  margin-top: var(--above);
+  padding: 168px 0 124px;
+  color: var(--ink);
+  isolation: isolate;
+}
+
+/* 行き先の面と同じ色で、点字ブロックまで塗る（ページの背景の線が、境目で急に切れて見えないように） */
+.pole::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--above) * -1 - 1px) calc(var(--bleed) * -1) 0;
+  background: var(--c);
+}
+
+.pole__bar {
+  position: absolute;
+  top: 60px;
+  bottom: 0;
+  left: var(--x);
+  width: 26px;
+  border-inline: 4px solid var(--ink);
+  background: #4a4256;
+  translate: -50% 0;
+}
+
+.pole .pole__mark {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  z-index: 1;
+  --size: 132px;
+  --ring: var(--c);
+  outline: 4px solid var(--ink);
+  translate: -50% 0;
+}
+
+/* ホームの端（点字ブロック） */
+.pole__floor {
+  position: absolute;
+  z-index: 1;
+  inset: auto calc(var(--bleed) * -1) 0;
+  height: 44px;
+  border-block: 4px solid var(--ink);
+  background: radial-gradient(circle at 50% 50%, #ffaa00 4.4px, transparent 5px) 50% 0 / 18px 18px #ffd800;
+}
+
+/* ── 看板 ── */
+.ptalk,
+.pnote,
+.pxfer {
+  position: relative;
+  isolation: isolate;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 5px 6px 0 var(--ink);
+}
+
+:is(.ptalk, .pnote, .pxfer) :where(h2, h3, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:is(.ptalk, .pnote, .pxfer) :where(h2, h3) {
+  font-weight: 900;
+}
+
+:is(.ptalk, .pxfer) small {
+  font-family: var(--font-num);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+/* 柱をはさむ金具：板の横から、柱の向こう側まで回す。上下に1つずつ */
+.ptalk::before,
+.ptalk::after,
+.pnote::before,
+.pnote::after,
+.pxfer::before,
+.pxfer::after,
+.pole__clip {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 40px;
+  box-sizing: border-box;
+  width: 56px;
+  height: 22px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background: linear-gradient(#fffaf1 0 0) 0 3px / 100% 3px no-repeat var(--metal);
+}
+
+/* ── 左：声をかけてほしい話題 ── */
+.ptalk {
+  justify-self: end;
+  width: min(100%, 476px);
+  background: var(--board);
+  color: var(--paper);
+}
+
+.ptalk::before,
+.ptalk::after,
+.has-board .pxfer::before,
+.has-board .pxfer::after {
+  right: auto;
+  left: calc(100% - 5px);
+}
+
+/* 下の金具は、右の板の上の金具と重ならない高さに */
+.ptalk::after {
+  top: max(176px, 100% - 126px);
+}
+
+/* 伝言板の下の金具：板の高さは伝言の数で変わるので、左の話題の板に合わせて、2枚の金具の間に置く */
+.pole__clip {
+  position: relative;
+  z-index: auto;
+  top: auto;
+  grid-row: 1;
+  grid-column: 2;
+  align-self: end;
+  margin: 0 0 46px -51px;
+}
+
+.has-board .pnote::after {
+  display: none;
+}
+
+.ptalk.is-short::before {
+  top: min(92px, 50% - 11px);
+}
+
+.ptalk.is-short::after {
+  display: none;
+}
+
+.ptalk h2 {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 22px 28px 14px;
+  font-size: 23px;
+  line-height: 1.45;
+}
+
+.ptalk ul {
+  margin: 0 28px;
+  padding: 8px 0;
+  border-block: 2px solid color-mix(in srgb, var(--paper) 26%, #3e3848);
+}
+
+.ptalk ul:last-child {
+  padding-bottom: 20px;
+  border-bottom: 0;
+}
+
+.ptalk li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 7px 0;
+  font-weight: 900;
+  font-size: 29px;
+  line-height: 1.4;
+}
+
+.ptalk .ic {
+  font-size: 46px;
+}
+
+.ptalk p {
+  padding: 13px 28px 20px;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+/* 看板の上で手を振る人 */
+.ptalk__top {
+  position: absolute;
+  top: -3px;
+  right: 122px; /* 柱の上の番号の印に、かくれないところ */
+  height: 0;
+}
+
+.ptalk__top .chara {
+  --h: 118px;
+}
+
+/* ── 右：乗り換え ── */
+.pxfer {
+  width: min(100%, 508px);
+  margin-top: 96px;
+  /* 見出しの暗い面の角に、下の明るい面の色がにじまないように、板の上のほうを暗くしておく */
+  background: linear-gradient(var(--board) 0 0) 0 0 / 100% 40px no-repeat var(--card);
+}
+
+.pnote::before,
+.pnote::after,
+.pxfer::before,
+.pxfer::after {
+  right: calc(100% - 5px);
+}
+
+.pnote::after,
+.pxfer::after {
+  top: auto;
+  bottom: 40px;
+}
+
+.pxfer header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  border-radius: 15px 15px 0 0;
+  background: var(--board);
+  color: var(--paper);
+}
+
+.pxfer header svg {
+  width: 30px;
+  height: 39px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+}
+
+.pxfer h2 {
+  display: grid;
+  gap: 2px;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.pxfer h2 small {
+  font-size: 14px;
+}
+
+.pxfer .pxfer__none {
+  padding: 24px 22px;
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
+  font-weight: 700;
+}
+
+.pxfer ul {
+  padding: 8px 22px 14px;
+}
+
+/* 線の1本ずつ：輪と名前の下に、同じ線の人の札 */
+.pxfer__line {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px 16px;
+  align-items: center;
+  padding: 18px 0 20px;
+  border-bottom: 3px solid var(--ink);
+}
+
+.pxfer__line:last-child {
+  border-bottom: 0;
+}
+
+.pxfer__line > i {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 6px solid var(--tc);
+  border-radius: 50%;
+  --ic: var(--tc);
+}
+
+.pxfer__line .ic {
+  font-size: 36px;
+}
+
+.pxfer h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.pxfer h3 small {
+  font-size: 13px;
+}
+
+.pxfer__line > div {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 10px 9px;
+}
+
+.pxfer__line p {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+/* 札を押すと、その人の駅へ。進む向きの矢印をつける */
+.pxfer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 2px 13px 2px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fffaf1;
+  box-shadow: 2px 3px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 16px;
+  text-decoration: none;
+  transition: transform 0.25s var(--ease-spring);
+}
+
+.pxfer a::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: 1px;
+  border: solid currentColor;
+  border-width: 2.5px 2.5px 0 0;
+  rotate: 45deg;
+}
+
+@media (hover: hover) {
+  .pxfer a:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.pxfer a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.pxfer .line-mark {
+  --size: 36px;
+}
+
+.pxfer .line-mark .line-mark__code {
+  font-size: 8px;
+}
+
+/* ── 動き：画面に入ったとき ── */
+@media (prefers-reduced-motion: no-preference) {
+  /* 柱が下から伸びて、看板が左右に開く */
+  .pole__bar {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  .is-in .pole__bar {
+    clip-path: inset(0);
+    transition: clip-path 0.55s var(--ease-out);
+  }
+
+  .pole__mark {
+    scale: 0;
+  }
+
+  .is-in .pole__mark {
+    scale: 1;
+    transition: scale 0.5s var(--ease-spring) 0.4s;
+  }
+
+  .pole > :is(.ptalk, .pnote, .pxfer) {
+    --turn: -88deg; /* 柱の右に付く板。左に付く板は逆に回す */
+    transform-origin: -26px 50%;
+  }
+
+  .pole > .ptalk,
+  .has-board > .pxfer {
+    --turn: 88deg;
+    transform-origin: calc(100% + 26px) 50%;
+  }
+
+  .pole:not(.is-in) > :is(.ptalk, .pnote, .pxfer) {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(var(--turn));
+  }
+
+  .is-in > :is(.ptalk, .pnote, .pxfer) {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg);
+    transition:
+      transform 0.75s cubic-bezier(0.2, 1.2, 0.35, 1) 0.45s,
+      opacity 0.05s 0.45s;
+  }
+
+  .is-in > :is(.pnote, .pxfer) {
+    transition-delay: 0.6s;
+  }
+}
+
+/* ── タブレット ── */
+@media (max-width: 1080px) {
+  .pole {
+    --x: 50%;
+    padding: 150px 0 104px;
+  }
+
+  .pxfer {
+    margin-top: 64px;
+  }
+
+  .pxfer header {
+    padding: 14px 18px;
+  }
+
+  .pxfer h2 {
+    font-size: 25px;
+  }
+
+  .pxfer__line {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 10px 12px;
+  }
+
+  .pxfer__line > i {
+    width: 54px;
+    height: 54px;
+    border-width: 5px;
+  }
+
+  .pxfer__line .ic {
+    font-size: 31px;
+  }
+
+  .pxfer h3 {
+    font-size: 23px;
+  }
+}
+
+/* ── スマホ：柱は左に寄せて、看板を右に取り付ける ── */
+@media (max-width: 720px) {
+  .pole {
+    --x: 24px;
+    display: block;
+    padding: 118px 0 92px 46px;
+  }
+
+  .pole__bar {
+    top: 40px;
+    width: 20px;
+  }
+
+  .pole .pole__mark {
+    --size: 92px;
+    left: 42px;
+  }
+
+  .pole__floor {
+    height: 34px;
+    background-image: radial-gradient(circle at 50% 50%, #ffaa00 3.4px, transparent 4px);
+    background-size: 14px 14px;
+  }
+
+  .ptalk {
+    width: 100%;
+  }
+
+  .ptalk__top {
+    right: 70px;
+  }
+
+  .ptalk::before,
+  .ptalk::after,
+  .pnote::before,
+  .pnote::after {
+    right: calc(100% - 5px);
+    left: auto;
+    width: 43px;
+  }
+
+  .pole__clip {
+    display: none;
+  }
+
+  .has-board .pnote::after {
+    display: block;
+  }
+
+  .ptalk::after,
+  .pnote::after {
+    top: auto;
+    bottom: 40px;
+  }
+
+  .ptalk.is-short::before {
+    top: calc(50% - 11px);
+  }
+
+  .ptalk h2 {
+    padding: 18px 20px 11px;
+    font-size: min(20px, 5.2vw);
+  }
+
+  .ptalk ul {
+    margin-inline: 20px;
+  }
+
+  .ptalk li {
+    gap: 14px;
+    font-size: min(23px, 6vw);
+  }
+
+  .ptalk .ic {
+    font-size: 40px;
+  }
+
+  .ptalk p {
+    padding: 11px 20px 16px;
+    font-size: 17px;
+  }
+
+  /* 乗り換えは、少し右へずらす */
+  .pxfer {
+    width: calc(100% - 10px);
+    margin: 30px 0 0 10px;
+  }
+
+  .pole .pxfer::before,
+  .pole .pxfer::after {
+    right: calc(100% - 5px);
+    left: auto;
+    width: 55px;
+  }
+
+  .pxfer ul {
+    padding-inline: 14px;
+  }
+
+  /* 札は横いっぱいに。幅に余裕があれば2つずつ */
+  .pxfer__line > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 184px), 1fr));
+    gap: 9px;
+  }
+
+  .pxfer a {
+    padding-right: 16px;
+    white-space: nowrap;
+  }
+
+  .pxfer a::after {
+    margin-left: auto;
+  }
+
+  .pxfer .line-mark {
+    --size: 32px;
+  }
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .pole > .ptalk,
+  .has-board > .pxfer {
+    --turn: -88deg;
+    transform-origin: -26px 50%;
+  }
+}

@@ -1,0 +1,36 @@
+/* ── キャラクター（chara.js）。el は足元の点。背の高さは --h ── */
+.chara {
+  --h: 120px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.chara.is-ready {
+  opacity: 1;
+}
+
+.chara canvas {
+  position: absolute;
+  bottom: calc(var(--h) * var(--box) * var(--foot) * -1);
+  left: calc(var(--h) * var(--box) / -2);
+  width: calc(var(--h) * var(--box));
+  height: calc(var(--h) * var(--box));
+}
+
+/* 押せるところ：体の大きさ */
+.chara i {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--h) * -0.38);
+  width: calc(var(--h) * 0.76);
+  height: var(--h);
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}

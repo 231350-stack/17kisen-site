@@ -1,0 +1,251 @@
+/* 駅のページの部品（parts.js）と、駅名標・写真・スタンプの調整 */
+
+/* 幅に合わせて大きさを決める題名 */
+.line [data-fit] {
+  display: block;
+  white-space: nowrap;
+}
+
+/* キーボードで先へ進んだときは、待たせない（parts.js の reveal） */
+.line :is(.is-quick, .is-quick *) {
+  transition: none !important;
+  animation: none !important;
+}
+
+.pflap {
+  display: inline-block;
+  white-space: pre;
+  transform-origin: 50% 12%;
+  animation: pflap 340ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+/* 札が上から倒れてきて、1回だけはね返る */
+@keyframes pflap {
+  from {
+    opacity: 0;
+    transform: perspective(5em) rotateX(-96deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  68% {
+    transform: perspective(5em) rotateX(16deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 案内板の数字：1文字ずつの札（大きさは、文字の大きさで決まる） */
+.flips {
+  display: flex;
+  gap: 0.09em;
+  font: 800 1em/1 var(--font-num);
+}
+
+.flips i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  width: 0.94em;
+  height: 1.32em;
+  color: #fffaf1;
+  font-style: normal;
+}
+
+/* 札は、数字のうしろの1枚。返るのは札だけで、数字は動かない（parts.js の roll） */
+.flips i::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 0.15em;
+  background: var(--flip, var(--ink));
+}
+
+.flips u {
+  display: block;
+  text-decoration: none;
+}
+
+.flips i::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 0.015em) 0 auto;
+  height: max(1px, 0.03em); /* 細くして、数字の線を隠さない */
+  background: var(--flip, var(--ink));
+}
+
+/* 駅名標：影は、板の上の角からつなげる（下の帯だけに付くと、右上が角ばって見える） */
+.line .sign__face {
+  box-shadow:
+    inset 0 -6px 0 rgba(46, 40, 56, 0.06),
+    8px 10px 0 var(--ink);
+}
+
+/* 職種の札：どこの17期なのかを添えて、2行に。職種は、名前の次に読んでほしいので大きく、傾きは少しだけ */
+.line .portrait__role:has(small) {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 0.34em 0.8em 0.44em;
+  border-radius: 14px;
+  font-weight: 900;
+  font-size: clamp(21px, 1.9vw, 27px);
+  line-height: 1.25;
+  rotate: -4deg;
+}
+
+.line .portrait__role small {
+  font-weight: 700;
+  font-size: max(13px, 0.5em);
+}
+
+/* 駅スタンプ：中の文字が読めるように、輪を1つ減らして、絵をいっぱいに */
+.line .stamp::before {
+  display: none;
+}
+
+.line .stamp svg {
+  width: 97%;
+  height: 97%;
+}
+
+.line .stamp text:first-of-type {
+  font-size: 26px;
+}
+
+.line .stamp text:last-of-type {
+  font-size: 21px;
+}
+
+/* スマホだけの改行 */
+.br-sp {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .line .br-sp {
+    display: inline;
+  }
+
+  .line .portrait__role:has(small) {
+    padding-inline: 0.55em;
+    font-size: min(21px, 5.3vw);
+  }
+}
+
+/* 線の上を走る、上から見た電車（parts.js の TRAIN）。大きさは線の太さ --w で決まる */
+.ptrain {
+  position: absolute;
+  left: calc(var(--w) * -0.44);
+  bottom: 0;
+  width: calc(var(--w) * 0.88);
+  overflow: visible;
+}
+
+.ptrain rect,
+.ptrain path {
+  fill: #fffaf1;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.ptrain .roof {
+  fill: var(--line);
+  stroke-width: 3;
+}
+
+.ptrain .glass {
+  fill: #ffd800;
+  stroke-width: 3;
+}
+
+/* 作品の登録がまだないときの枠 */
+.pblank {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: #fffaf1 repeating-linear-gradient(-45deg, transparent 0 10px, color-mix(in srgb, var(--ink) 14%, transparent) 10px 12px);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* 文の中で、読んでほしい言葉 */
+.line .phrase strong {
+  font-weight: 900;
+}
+
+/* 行き先の文のうち、小さく出す行（大きさは line.css で決める） */
+.goal__big,
+.goal__small {
+  display: block;
+}
+
+.goal__small {
+  font-family: var(--font-body);
+  font-weight: 900;
+}
+
+/* となりの駅：番号の丸と名前を並べる（下の「となりの駅」と同じ印） */
+.page .line .sign__nav {
+  gap: 9px;
+  white-space: nowrap;
+}
+
+.line .sign__nav .line-mark {
+  --size: 40px;
+  outline: 2px solid var(--ink);
+}
+
+/* 青やオレンジの帯の上でも読める大きさに */
+@media (max-width: 720px) {
+  .page .line .sign__nav {
+    gap: 6px;
+    padding-inline: 6px;
+    font-size: 19px;
+  }
+
+  .line .sign__nav .line-mark {
+    --size: 34px;
+  }
+
+  /* つり金具：左上のロゴと、右上の「電車に戻る」のあいだに */
+  .page .line .sign__hanger--l {
+    left: min(142px, 44.5%);
+  }
+
+  .page .line .sign__hanger--r {
+    right: min(142px, 44.5%);
+  }
+}
+
+/* とても細い画面：4文字の名前が、駅名標からはみ出さないように */
+@media (max-width: 360px) {
+  .page .line .sign__name h1 {
+    font-size: 32px;
+  }
+
+  .page .line .sign__mark {
+    --size: 68px;
+  }
+}
+
+@media (max-width: 340px) {
+  .line .sign__nav .line-mark {
+    display: none;
+  }
+
+  .page .line .sign__hanger--l {
+    left: 78px;
+  }
+
+  .page .line .sign__hanger--r {
+    right: auto;
+    left: 116px;
+  }
+}

@@ -1,0 +1,122 @@
+/* ─────────────────────────────────────────────
+   駅のページの背景：大きく描いた1本の路線（右上と左下の駅を、太い線で結ぶ）
+   地の色より少しだけ暗くして、上に置く文字の邪魔をしないようにする
+   ───────────────────────────────────────────── */
+body.station {
+  isolation: isolate; /* 背景（z-index: -1）が、地の色の後ろに隠れないように */
+}
+
+.backdrop {
+  --w: 5vmax; /* 線の太さ */
+  --ax: calc(100vw - 7vmax); /* 右上の駅のまん中 */
+  --ay: 9vmax;
+  --bx: 4vmax; /* 左下の駅のまん中 */
+  --by: calc(100vh - 1vmax);
+  --dx: calc(var(--ax) - var(--bx));
+  --dy: calc(var(--ay) - var(--by));
+  --shade: color-mix(in srgb, var(--c) 88%, var(--ink));
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-tone='light'] .backdrop {
+  --shade: color-mix(in srgb, var(--c) 92%, var(--ink));
+}
+
+/* iPhone の Safari では、画面の上下の帯の裏までページが見えるので、絵も切らずに続ける */
+@supports (-webkit-touch-callout: none) {
+  .backdrop {
+    overflow: clip visible;
+  }
+}
+
+/* --sy は、少し遅れてついてくるスクロールの位置（backdrop.js） */
+.backdrop i {
+  position: absolute;
+  border: var(--w) solid var(--shade);
+  border-radius: 50%;
+  background: var(--c);
+  translate: 0 max(calc(var(--sy, 0) * -0.08px), -40vh);
+  animation: backdropPop 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  transition:
+    transform 0.45s var(--ease-out),
+    opacity 0.35s,
+    background-color 0.6s var(--ease-out);
+}
+
+@keyframes backdropPop {
+  from {
+    scale: 0;
+  }
+}
+
+/* 右上の駅 */
+.backdrop i:nth-child(1) {
+  --k: 0.7; /* となりの駅へ移るときに流れる量 */
+  top: calc(var(--ay) - 17vmax);
+  left: calc(var(--ax) - 17vmax);
+  width: 34vmax;
+  height: 34vmax;
+}
+
+/* 左下の駅 */
+.backdrop i:nth-child(2) {
+  --k: 1.2;
+  top: calc(var(--by) - 13vmax);
+  left: calc(var(--bx) - 13vmax);
+  width: 26vmax;
+  height: 26vmax;
+  animation-delay: 0.08s;
+}
+
+/* 線 */
+.backdrop i:nth-child(3) {
+  --k: 1;
+  z-index: -1;
+  top: calc(var(--by) - var(--w) / 2);
+  left: var(--bx);
+  width: hypot(var(--dx), var(--dy));
+  height: var(--w);
+  border: 0;
+  border-radius: 0;
+  background: var(--shade);
+  rotate: atan2(var(--dy), var(--dx));
+  transform-origin: 0 50%;
+  animation-delay: 0.16s;
+}
+
+/* あいだの駅 */
+.backdrop i:nth-child(4) {
+  --k: 0.9;
+  top: calc(var(--by) + var(--dy) * 0.46 - 6.5vmax);
+  left: calc(var(--bx) + var(--dx) * 0.46 - 6.5vmax);
+  width: 13vmax;
+  height: 13vmax;
+  border-width: 3.2vmax;
+  animation-delay: 0.24s;
+}
+
+/* となりの駅へ移るとき：進む向きへ流れて消え、反対側から入ってくる */
+.backdrop.is-out i {
+  opacity: 0;
+  transform: translateX(calc(var(--dir, 1) * var(--k) * -120px)) rotate(calc(var(--dir, 1) * var(--k) * -20deg));
+  transition:
+    transform 0.3s ease-in,
+    opacity 0.3s;
+}
+
+.backdrop.is-in i {
+  opacity: 0;
+  transform: translateX(calc(var(--dir, 1) * var(--k) * 120px)) rotate(calc(var(--dir, 1) * var(--k) * 20deg));
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop i {
+    translate: none;
+    animation: none;
+  }
+}

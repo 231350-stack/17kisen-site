@@ -1,0 +1,136 @@
+/* ─────────────────────────────────────────────
+   電車のドア（doors.js）：2つのページ共通
+   HTML の head から読むので、ページが出る最初の瞬間から、ドアが閉まった状態で出せる。
+   head の小さなスクリプトが、html に data-door と --door（駅の色）をつける。
+   ───────────────────────────────────────────── */
+
+.doorset {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 300;
+  display: flex;
+  /* スクロールバーのあるページとないページで、ドアの幅と窓の位置を同じにする */
+  width: 100vw;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 移った先のページは、共通の CSS がまだ読まれていないことがある。大きさの数え方をここで決めておく */
+.doorset,
+.doorset i,
+.doorset i::before {
+  box-sizing: border-box;
+}
+
+/* 次のページ用：閉まったまま待っているドア */
+#doorset {
+  display: none;
+}
+
+html[data-door] #doorset {
+  display: flex;
+  pointer-events: auto;
+}
+
+/* 開き始めたら、もう押せるようにする */
+html[data-door] #doorset.is-opening {
+  pointer-events: none;
+}
+
+.doorset i {
+  position: relative;
+  flex: 1;
+  background: var(--door, #ff5522);
+}
+
+/* 外側を画面の外まで 8vw 伸ばしておく（1枚の幅は 58vw）。
+   閉まってはね返るときや、開く前に小さく押すときに、画面の端に後ろが見えないようにする */
+.doorset i:first-child {
+  margin-left: -8vw;
+  border-right: 3px solid var(--ink, #2e2838); /* 真ん中の合わせ目 */
+}
+
+.doorset i:last-child {
+  margin-right: -8vw;
+  border-left: 3px solid var(--ink, #2e2838);
+}
+
+/* ドアの窓 */
+.doorset i::before {
+  content: '';
+  position: absolute;
+  top: 12%;
+  width: min(27.6%, 200px); /* 見える幅 50vw に対して 32% */
+  height: 42%;
+  border: 3px solid var(--ink, #2e2838);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--door, #ff5522) 38%, #fffaf1);
+}
+
+.doorset i:first-child::before {
+  right: 13.8%; /* 見える幅に対して 16% */
+}
+
+.doorset i:last-child::before {
+  left: 13.8%;
+}
+
+/* 閉まる：左右から寄ってきて、合わさったところで少しはね返る */
+.doorset.is-closing i:first-child {
+  animation: doorShutL 0.5s cubic-bezier(0.55, 0, 0.3, 1) both;
+}
+
+.doorset.is-closing i:last-child {
+  animation: doorShutR 0.5s cubic-bezier(0.55, 0, 0.3, 1) both;
+}
+
+@keyframes doorShutL {
+  from {
+    transform: translateX(-100%);
+  }
+  80% {
+    transform: translateX(1.2%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes doorShutR {
+  from {
+    transform: translateX(100%);
+  }
+  80% {
+    transform: translateX(-1.2%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* 開く：一度だけ小さく押してから、左右に引き込まれる */
+.doorset.is-opening i:first-child {
+  animation: doorOpenL 0.62s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+.doorset.is-opening i:last-child {
+  animation: doorOpenR 0.62s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+@keyframes doorOpenL {
+  12% {
+    transform: translateX(0.8%);
+  }
+  to {
+    transform: translateX(-101%);
+  }
+}
+
+@keyframes doorOpenR {
+  12% {
+    transform: translateX(-0.8%);
+  }
+  to {
+    transform: translateX(101%);
+  }
+}
