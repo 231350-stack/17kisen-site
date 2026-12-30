@@ -311,30 +311,28 @@
   display: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* 書いた言葉は、左から順に現れる */
-  .pnote .is-new p {
-    animation: pnote-chalk 0.9s linear both;
-  }
+/* 書いた言葉は、左から順に現れる */
+.pnote .is-new p {
+  animation: pnote-chalk 0.9s linear both;
+}
 
-  @keyframes pnote-chalk {
-    from {
-      clip-path: inset(0 100% 0 0);
-    }
-    to {
-      clip-path: inset(0);
-    }
+@keyframes pnote-chalk {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
-
-  .is-in .pticket {
-    animation: pnote-drop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 1.1s backwards;
+  to {
+    clip-path: inset(0);
   }
+}
 
-  @keyframes pnote-drop {
-    from {
-      opacity: 0;
-      transform: translateY(-46px) rotate(9deg);
-    }
+.is-in .pticket {
+  animation: pnote-drop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 1.1s backwards;
+}
+
+@keyframes pnote-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) rotate(9deg);
   }
 }
 

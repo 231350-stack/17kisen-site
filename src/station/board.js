@@ -6,7 +6,7 @@
 //   書かれたことと人数の置き場所は shared/notes.js（いまは試し）
 // ─────────────────────────────────────────────
 import './board.css';
-import { el, flips, reduce } from './parts.js';
+import { el, flips } from './parts.js';
 import { esc, phrase, soft } from '../shared/text.js';
 import { icon } from '../shared/icons.js';
 import { LINE, stationName } from '../data/members.js';
@@ -91,7 +91,7 @@ export function board(m) {
     const next = list.children[shown];
     shown += STEP;
     draw();
-    if (more.hidden) next.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    if (more.hidden) next.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
 
   // しまう・出す。長く出しているあいだは、この行が画面の上に残るので、どこからでもしまえる
@@ -102,7 +102,7 @@ export function board(m) {
     rows.hidden = false;
     if (yes) shown = FIRST; // 出し直したときは、新しいものから
     draw();
-    if (!reduce && !(stuck && !yes)) {
+    if (!(stuck && !yes)) {
       rows.style.overflow = 'hidden';
       await rows.animate([{ height: `${was}px` }, { height: `${yes ? rows.offsetHeight : 0}px` }], { duration: 300, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' }).finished.catch(() => {});
       rows.style.overflow = '';

@@ -43,7 +43,7 @@ function stripes(a, b) {
   return g;
 }
 
-export function createBalloon({ scene, renderer, cars, clickables, calm, onTap }) {
+export function createBalloon({ scene, renderer, cars, clickables, onTap }) {
   const group = new THREE.Group();
   scene.add(group);
   const orange = analog(LINE.color, 0.1);
@@ -99,14 +99,13 @@ export function createBalloon({ scene, renderer, cars, clickables, calm, onTap }
   const spin = new THREE.Quaternion();
 
   function turnOver() {
-    if (calm || home || since < 0.9) return;
+    if (home || since < 0.9) return;
     turned++;
     since = 0;
   }
 
   function tap() {
     if (puff < 0.6) return;
-    if (calm) return onTap(home);
     puff = 0;
     if (!home) {
       turned++;
@@ -131,23 +130,21 @@ export function createBalloon({ scene, renderer, cars, clickables, calm, onTap }
       const vx = Number.isNaN(last.x) || !dt ? 0 : (foot.x - last.x) / dt;
       const vz = Number.isNaN(last.x) || !dt ? 0 : (foot.z - last.z) / dt;
       last.copy(foot);
-      if (!calm) {
-        const k = Math.min(1, 0.9 / (Math.hypot(vx, vz) * 0.085 + 1e-6));
-        const tx = -vx * 0.085 * k + Math.sin(time * 0.9) * 0.07;
-        const tz = -vz * 0.085 * k + Math.cos(time * 0.7) * 0.05;
-        swing.x += ((tx - lean.x) * 9 - swing.x * 2.1) * dt;
-        swing.y += ((tz - lean.y) * 9 - swing.y * 2.1) * dt;
-        lean.addScaledVector(swing, dt);
-        since += dt;
-        puff += dt;
-        if (since > REST) turnOver();
-      }
+      const k = Math.min(1, 0.9 / (Math.hypot(vx, vz) * 0.085 + 1e-6));
+      const tx = -vx * 0.085 * k + Math.sin(time * 0.9) * 0.07;
+      const tz = -vz * 0.085 * k + Math.cos(time * 0.7) * 0.05;
+      swing.x += ((tx - lean.x) * 9 - swing.x * 2.1) * dt;
+      swing.y += ((tz - lean.y) * 9 - swing.y * 2.1) * dt;
+      lean.addScaledVector(swing, dt);
+      since += dt;
+      puff += dt;
+      if (since > REST) turnOver();
 
       // 下から順に、ひもの向きへ積み上げる。上へ行くほど大きくなびく
       nodes[0].copy(foot);
       for (let i = 1; i < nodes.length; i++) {
         const w = 0.55 + (0.45 * i) / N;
-        const f = calm ? 0 : Math.sin(time * 1.9 - i * 0.7) * 0.022;
+        const f = Math.sin(time * 1.9 - i * 0.7) * 0.022;
         dir.set(lean.x * w + f, 1, lean.y * w + f).normalize();
         nodes[i].copy(nodes[i - 1]).addScaledVector(dir, i === 1 ? FOOT : i === N + 1 ? PITCH * 0.72 : PITCH);
         ropes[i - 1].position.copy(nodes[i - 1]).add(nodes[i]).multiplyScalar(0.5);
@@ -164,9 +161,9 @@ export function createBalloon({ scene, renderer, cars, clickables, calm, onTap }
         p.position.copy(nodes[i]);
         p.quaternion.setFromRotationMatrix(m4.makeBasis(x, dir, z));
         const t = turned - 1 + ease(clamp((since - n * 0.09) / 0.5));
-        p.quaternion.multiply(spin.setFromAxisAngle(UP, (turned ? t : 0) * Math.PI + (calm ? 0 : Math.sin(time * 2.3 + n * 0.8) * 0.09)));
+        p.quaternion.multiply(spin.setFromAxisAngle(UP, (turned ? t : 0) * Math.PI + Math.sin(time * 2.3 + n * 0.8) * 0.09));
       }
-      const b = calm ? 0 : Math.sin(puff * 16) * Math.exp(-puff * 5) * 0.22;
+      const b = Math.sin(puff * 16) * Math.exp(-puff * 5) * 0.22;
       ball.position.copy(nodes[N + 1]).addScaledVector(dir, R * 1.06 + 0.16);
       ball.quaternion.setFromUnitVectors(UP, dir);
       ball.scale.set(1 + b, 1.06 - b, 1 + b);

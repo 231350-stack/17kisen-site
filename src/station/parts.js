@@ -5,7 +5,6 @@ import './parts.css';
 import { chunks, esc, soft, steady } from '../shared/text.js';
 import { LINE, daysUntilOpening } from '../data/members.js';
 
-export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export const el = (tag, cls, html = '') => {

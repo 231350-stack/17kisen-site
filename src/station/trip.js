@@ -7,7 +7,7 @@
 import './trip.css';
 import { Led, LED } from '../shared/led.js';
 import { esc, soft, phrase, stress, marked } from '../shared/text.js';
-import { el, flap, reduce } from './parts.js';
+import { el, flap } from './parts.js';
 
 // 作品を1つずつ。登録がなければ、仮の駅を並べる
 export const works = (m) => m.output.works ?? [...'１２３'].map((k) => ({ stops: [`作品${k}`], blank: true }));
@@ -40,7 +40,7 @@ export function tripHTML(m) {
       <div class="lview__screen" data-swipe>
         <a class="lview__go" target="_blank" rel="noopener" hidden></a>
         <div class="lview__tools">
-          ${many && !reduce ? '<button type="button" class="lview__pause" aria-label="自動送りを止める" aria-pressed="false"><span>自動送り</span></button>' : ''}
+          ${many ? '<button type="button" class="lview__pause" aria-label="自動送りを止める" aria-pressed="false"><span>自動送り</span></button>' : ''}
           <span class="lview__watch" aria-hidden="true">この${esc(unit)}を見る${many || list[0].time ? '<small></small>' : ''}</span>
         </div>
         <i class="lview__flash"></i><i class="lview__door"></i><i class="lview__door"></i>
@@ -177,11 +177,11 @@ export function runTrip(root, m, { src, on }) {
       );
     }
     // 撮ったときは、光って変わる。それ以外は、となりから滑ってくる
-    if (old && !reduce && flash) {
+    if (old && flash) {
       old.remove();
       screen.querySelector('.lview__flash').animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.2,.6,.4,1)' });
       now.animate([{ scale: 1.05 }, { scale: 1 }], { duration: 900, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    } else if (old && !reduce && !quick) {
+    } else if (old && !quick) {
       const opt = { duration: 720, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'both' };
       now.animate([{ translate: `${100 * dir}%` }, { translate: '0' }], opt);
       old
@@ -207,7 +207,7 @@ export function runTrip(root, m, { src, on }) {
   // 右に続きがあるあいだだけ、矢印を出す（指やマウスのための物。キーボードでは、駅へ移ると自動で送られる）
   const rail = branch.firstElementChild;
   const show = (x, quick) => {
-    if (rail.scrollWidth > rail.clientWidth + 2) rail.scrollTo({ left: x - rail.clientWidth / 2, behavior: quick || reduce ? 'auto' : 'smooth' });
+    if (rail.scrollWidth > rail.clientWidth + 2) rail.scrollTo({ left: x - rail.clientWidth / 2, behavior: quick ? 'auto' : 'smooth' });
   };
   // i 番目の旅の、支線の上での位置
   function mid(i) {
@@ -233,7 +233,7 @@ export function runTrip(root, m, { src, on }) {
   };
   more.addEventListener('click', () => {
     play(false);
-    rail.scrollBy({ left: rail.clientWidth * 0.7, behavior: reduce ? 'auto' : 'smooth' });
+    rail.scrollBy({ left: rail.clientWidth * 0.7, behavior: 'smooth' });
   });
   on(rail, 'scroll', peek, { passive: true });
   // 指で送っているあいだと、離してしばらくは、自動で動かさない

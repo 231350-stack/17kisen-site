@@ -134,28 +134,3 @@ html[data-door] #doorset.is-opening {
     transform: translateX(101%);
   }
 }
-
-/* 「視差効果を減らす」設定では、横にすべらせずに、閉まったドアの絵を、ふわっと出して、ふわっと消す */
-@media (prefers-reduced-motion: reduce) {
-  .doorset.is-closing i:first-child,
-  .doorset.is-closing i:last-child {
-    animation: doorFadeIn 0.22s ease-out both;
-  }
-
-  .doorset.is-opening i:first-child,
-  .doorset.is-opening i:last-child {
-    animation: doorFadeOut 0.32s ease-in-out both;
-  }
-}
-
-@keyframes doorFadeIn {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes doorFadeOut {
-  to {
-    opacity: 0;
-  }
-}

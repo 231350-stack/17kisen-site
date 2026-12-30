@@ -24,7 +24,7 @@ import { routeMap } from './map.js';
 import { track } from './track.js';
 import { tripHTML, runTrip } from './trip.js';
 import { scenes } from './scenes.js';
-import { el, br, title, hop, joining, goalLines, flips, fitAll, afterResize, roll, reveal, clamp, reduce } from './parts.js';
+import { el, br, title, hop, joining, goalLines, flips, fitAll, afterResize, roll, reveal, clamp } from './parts.js';
 import * as notes from '../shared/notes.js';
 import { LINE, stationId, daysUntilOpening } from '../data/members.js';
 
@@ -335,7 +335,7 @@ export function build(m, ctx) {
   bar.setAttribute('aria-label', 'このページの案内');
   bar.inert = true;
   document.body.append(bar);
-  const jump = (n, gap = 0) => scrollTo({ top: pageY(n) - gap, behavior: reduce ? 'auto' : 'smooth' });
+  const jump = (n, gap = 0) => scrollTo({ top: pageY(n) - gap, behavior: 'smooth' });
   bar.querySelector('.lbar__map').addEventListener('click', () => jump(map.el, 12));
   bar.firstElementChild.addEventListener('click', () => bar.classList.contains('is-end') && jump(end, 24));
   map.el.querySelectorAll('[data-to]').forEach((a) =>
@@ -405,15 +405,13 @@ export function build(m, ctx) {
       trip.start();
       layout(true);
       const opens = [...root.querySelectorAll('.lmap, .lplate, .lstop--why, .lview, .lbig, .lgoal, .lbranch, .llearn, .llead, .lticket')];
-      if (!reduce) {
-        opens.forEach((n) => n.classList.add('is-shut')); // 見えたところで、看板が下りてきたり、写真のドアが開いたりする
-        // 大きい駅の名前は、色の面がひらく前から読めるように、地の上に同じ文字を濃い色で敷いておく
-        for (const n of root.querySelectorAll('.lbig__in, .lgoal__in')) {
-          const under = n.cloneNode(true);
-          under.classList.add('is-plain');
-          under.setAttribute('aria-hidden', 'true');
-          n.before(under);
-        }
+      opens.forEach((n) => n.classList.add('is-shut')); // 見えたところで、看板が下りてきたり、写真のドアが開いたりする
+      // 大きい駅の名前は、色の面がひらく前から読めるように、地の上に同じ文字を濃い色で敷いておく
+      for (const n of root.querySelectorAll('.lbig__in, .lgoal__in')) {
+        const under = n.cloneNode(true);
+        under.classList.add('is-plain');
+        under.setAttribute('aria-hidden', 'true');
+        n.before(under);
       }
       const first = (n) => {
         if (n === news.el) news.run();

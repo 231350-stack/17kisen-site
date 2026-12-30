@@ -653,48 +653,46 @@
 }
 
 /* ── 動き ── */
-@media (prefers-reduced-motion: no-preference) {
-  .lview.is-shut .lview__door {
-    translate: 0 0;
-  }
+.lview.is-shut .lview__door {
+  translate: 0 0;
+}
 
-  .lview.is-shut.is-in .lview__door {
-    translate: -101% 0;
-    transition: translate 0.6s 0.08s cubic-bezier(0.6, 0, 0.2, 1);
-  }
+.lview.is-shut.is-in .lview__door {
+  translate: -101% 0;
+  transition: translate 0.6s 0.08s cubic-bezier(0.6, 0, 0.2, 1);
+}
 
-  .lview.is-shut.is-in .lview__door + .lview__door {
-    translate: 101% 0;
-  }
+.lview.is-shut.is-in .lview__door + .lview__door {
+  translate: 101% 0;
+}
 
-  /* 写真の上のボタンは、ドアが開いてから（窓ごしに、半分だけ見えないように） */
-  .lview.is-shut .lview__tools {
-    opacity: 0;
-  }
+/* 写真の上のボタンは、ドアが開いてから（窓ごしに、半分だけ見えないように） */
+.lview.is-shut .lview__tools {
+  opacity: 0;
+}
 
-  .lview.is-shut.is-in .lview__tools {
-    opacity: 1;
-    transition: opacity 0.25s 0.5s;
-  }
+.lview.is-shut.is-in .lview__tools {
+  opacity: 1;
+  transition: opacity 0.25s 0.5s;
+}
 
-  /* 支線：太い線から右へのびる */
-  .lbranch.is-shut .lbranch__line {
-    clip-path: inset(0 100% 0 0);
-  }
+/* 支線：太い線から右へのびる */
+.lbranch.is-shut .lbranch__line {
+  clip-path: inset(0 100% 0 0);
+}
 
-  .lbranch.is-shut.is-in .lbranch__line {
-    clip-path: inset(0);
-    transition: clip-path 0.9s cubic-bezier(0.5, 0, 0.1, 1);
-  }
+.lbranch.is-shut.is-in .lbranch__line {
+  clip-path: inset(0);
+  transition: clip-path 0.9s cubic-bezier(0.5, 0, 0.1, 1);
+}
 
-  .lbranch.is-shut :is(ol, .lbranch__more) {
-    opacity: 0;
-  }
+.lbranch.is-shut :is(ol, .lbranch__more) {
+  opacity: 0;
+}
 
-  .lbranch.is-shut.is-in :is(ol, .lbranch__more) {
-    opacity: 1;
-    transition: opacity 0.35s 0.45s;
-  }
+.lbranch.is-shut.is-in :is(ol, .lbranch__more) {
+  opacity: 1;
+  transition: opacity 0.35s 0.45s;
 }
 
 /* ── タブレット ── */

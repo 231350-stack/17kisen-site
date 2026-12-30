@@ -635,10 +635,3 @@ body.is-riding .hud {
   from { opacity: 0.8; }
   to { opacity: 0; }
 }
-
-/* ── 動きを減らす設定 ── */
-@media (prefers-reduced-motion: reduce) {
-  .gate__mark {
-    animation: none;
-  }
-}

@@ -21,7 +21,6 @@ const body = document.body;
 const page = $('page');
 const sign = document.querySelector('.sign-wrap');
 const portrait = document.querySelector('.portrait');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const BASE = import.meta.env.BASE_URL;
 
@@ -228,32 +227,19 @@ async function go(to, dir, { instant = false } = {}) {
   page.style.setProperty('--dir', d);
 
   if (scrollY > 40) {
-    scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    scrollTo({ top: 0, behavior: 'smooth' });
     await wait(420);
   }
-  // 「視差効果を減らす」設定では、横へ流さずに、ふわっと替える
-  const fade = (list, duration) => page.animate(list.map((opacity) => ({ opacity })), { duration, easing: 'ease', fill: 'forwards' });
-  const away = reduce && fade([1, 0], 180);
-  if (away) await away.finished;
-  else {
-    page.classList.add('is-leaving');
-    await wait(320);
-  }
+  page.classList.add('is-leaving');
+  await wait(320);
   index = target;
   history.replaceState(null, '', `#${MEMBERS[index].no}`);
   render(true);
-  if (away) {
-    away.cancel();
-    const back = fade([0, 1], 280);
-    await back.finished;
-    back.cancel();
-  } else {
-    page.classList.remove('is-leaving');
-    page.classList.add('is-entering');
-    void page.offsetWidth;
-    page.classList.remove('is-entering');
-    await wait(450);
-  }
+  page.classList.remove('is-leaving');
+  page.classList.add('is-entering');
+  void page.offsetWidth;
+  page.classList.remove('is-entering');
+  await wait(450);
   busy = false;
 }
 

@@ -162,14 +162,3 @@ a {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-
-/* スマホの「視差効果を減らす」設定。電池のためにオンにしている人も多いので、小さな動きは残す。
-   止めるのは、くり返しの揺れと、画面全体の動き（ドア・となりの駅へ移るときは、横にすべらせずに、ふわっと替える）。
-   まとめて animation-duration を 0.01ms にすると、くり返す動きが1秒に何万回も回って、激しくふるえる */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-iteration-count: 1 !important;
-  }
-}

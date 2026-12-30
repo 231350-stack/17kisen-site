@@ -134,10 +134,3 @@ body.station {
   transform: translateX(calc(var(--dir, 1) * var(--k) * 120px)) rotate(calc(var(--dir, 1) * var(--k) * 20deg));
   transition: none;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .backdrop i {
-    translate: none;
-    animation: none;
-  }
-}

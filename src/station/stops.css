@@ -566,91 +566,89 @@
 }
 
 /* ── 動き ── */
-@media (prefers-reduced-motion: no-preference) {
-  /* 区間の看板：下りてきて、一度だけゆれる */
-  .lplate.is-shut > span {
-    translate: 0 calc(-100% - 12px); /* 影まで、ふちの上にかくす */
-  }
+/* 区間の看板：下りてきて、一度だけゆれる */
+.lplate.is-shut > span {
+  translate: 0 calc(-100% - 12px); /* 影まで、ふちの上にかくす */
+}
 
-  .lplate.is-shut.is-in > span {
+.lplate.is-shut.is-in > span {
+  translate: 0 0;
+  animation: lsway 1.5s 0.28s ease-in-out;
+  transition: translate 0.46s cubic-bezier(0.3, 0.6, 0.3, 1);
+}
+
+@keyframes lsway {
+  16% {
+    rotate: 3.4deg;
+  }
+  40% {
+    rotate: -2.4deg;
+  }
+  64% {
+    rotate: 1.3deg;
+  }
+  84% {
+    rotate: -0.6deg;
+  }
+}
+
+/* 線の太さから、画面いっぱいにひらく */
+.is-shut :is(.lbig__in, .lgoal__in):not(.is-plain) {
+  clip-path: inset(0 calc(100% - var(--bleed) - var(--sx) - var(--w) / 2) 0 calc(var(--bleed) + var(--sx) - var(--w) / 2));
+}
+
+.is-shut.is-in :is(.lbig__in, .lgoal__in):not(.is-plain) {
+  clip-path: inset(0 0 -1px);
+  transition: clip-path 0.75s cubic-bezier(0.7, 0, 0.15, 1);
+}
+
+.is-shut > .lring {
+  scale: 0.4;
+}
+
+.is-shut.is-in > .lring {
+  scale: 1;
+  transition: scale 0.55s var(--ease-spring);
+}
+
+/* 電車が着いた駅：丸がはずんで、名前が1文字ずつ跳ねる */
+.is-hit > .lstop__ring {
+  animation: lhit 0.5s var(--ease-spring);
+}
+
+.is-hit .hop i {
+  animation: lhop 0.52s calc(var(--i) * 34ms) both;
+}
+
+@keyframes lhit {
+  40% {
+    scale: 1.32;
+  }
+}
+
+@keyframes lhop {
+  0% {
     translate: 0 0;
-    animation: lsway 1.5s 0.28s ease-in-out;
-    transition: translate 0.46s cubic-bezier(0.3, 0.6, 0.3, 1);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
+  40% {
+    translate: 0 -0.22em;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+  72% {
+    translate: 0 0;
+    scale: 1.05 0.93;
+  }
+}
 
-  @keyframes lsway {
-    16% {
-      rotate: 3.4deg;
-    }
-    40% {
-      rotate: -2.4deg;
-    }
-    64% {
-      rotate: 1.3deg;
-    }
-    84% {
-      rotate: -0.6deg;
-    }
-  }
+/* 読んでほしい言葉：左から線を引く */
+.is-shut mark {
+  background-size: 0 100%;
+}
 
-  /* 線の太さから、画面いっぱいにひらく */
-  .is-shut :is(.lbig__in, .lgoal__in):not(.is-plain) {
-    clip-path: inset(0 calc(100% - var(--bleed) - var(--sx) - var(--w) / 2) 0 calc(var(--bleed) + var(--sx) - var(--w) / 2));
-  }
-
-  .is-shut.is-in :is(.lbig__in, .lgoal__in):not(.is-plain) {
-    clip-path: inset(0 0 -1px);
-    transition: clip-path 0.75s cubic-bezier(0.7, 0, 0.15, 1);
-  }
-
-  .is-shut > .lring {
-    scale: 0.4;
-  }
-
-  .is-shut.is-in > .lring {
-    scale: 1;
-    transition: scale 0.55s var(--ease-spring);
-  }
-
-  /* 電車が着いた駅：丸がはずんで、名前が1文字ずつ跳ねる */
-  .is-hit > .lstop__ring {
-    animation: lhit 0.5s var(--ease-spring);
-  }
-
-  .is-hit .hop i {
-    animation: lhop 0.52s calc(var(--i) * 34ms) both;
-  }
-
-  @keyframes lhit {
-    40% {
-      scale: 1.32;
-    }
-  }
-
-  @keyframes lhop {
-    0% {
-      translate: 0 0;
-      animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
-    }
-    40% {
-      translate: 0 -0.22em;
-      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
-    }
-    72% {
-      translate: 0 0;
-      scale: 1.05 0.93;
-    }
-  }
-
-  /* 読んでほしい言葉：左から線を引く */
-  .is-shut mark {
-    background-size: 0 100%;
-  }
-
-  .is-shut.is-in mark {
-    background-size: 100% 100%;
-    transition: background-size 0.7s 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
+.is-shut.is-in mark {
+  background-size: 100% 100%;
+  transition: background-size 0.7s 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* ── タブレット ── */

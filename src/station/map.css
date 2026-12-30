@@ -179,50 +179,48 @@
 }
 
 /* ── 動き：線が左からのびて、通ったところから丸がはずむ。最後に電車が入ってくる。名前と矢印は、はじめから見えている ── */
-@media (prefers-reduced-motion: no-preference) {
-  .lmap.is-shut .lmap__stop::before,
-  .lmap.is-shut .lmap__stop::after {
-    scale: 0 1;
-    transform-origin: 0 50%;
-  }
+.lmap.is-shut .lmap__stop::before,
+.lmap.is-shut .lmap__stop::after {
+  scale: 0 1;
+  transform-origin: 0 50%;
+}
 
-  .lmap.is-shut .lmap__train {
-    translate: calc(var(--bleed) * -1 - 160px) 0;
-  }
+.lmap.is-shut .lmap__train {
+  translate: calc(var(--bleed) * -1 - 160px) 0;
+}
 
-  .lmap.is-in .lmap__stop::before {
-    scale: 1;
-    transition: scale 0.24s calc(var(--i) * 0.2s) linear;
-  }
+.lmap.is-in .lmap__stop::before {
+  scale: 1;
+  transition: scale 0.24s calc(var(--i) * 0.2s) linear;
+}
 
-  .lmap.is-in .lmap__stop::after {
-    scale: 1;
-    transition: scale 0.24s 0.8s linear;
-  }
+.lmap.is-in .lmap__stop::after {
+  scale: 1;
+  transition: scale 0.24s 0.8s linear;
+}
 
-  .lmap.is-in i {
-    animation: lpop 0.5s calc(var(--i) * 0.2s + 0.16s) var(--ease-spring);
-  }
+.lmap.is-in i {
+  animation: lpop 0.5s calc(var(--i) * 0.2s + 0.16s) var(--ease-spring);
+}
 
-  .lmap.is-in .lmap__sign u::before {
-    animation: lnod 0.62s calc(var(--i) * 0.11s + 1s) ease-in-out 2;
-  }
+.lmap.is-in .lmap__sign u::before {
+  animation: lnod 0.62s calc(var(--i) * 0.11s + 1s) ease-in-out 2;
+}
 
-  .lmap.is-in .lmap__train {
-    translate: 0 0;
-    transition: translate 1s 0.8s var(--ease-out);
-  }
+.lmap.is-in .lmap__train {
+  translate: 0 0;
+  transition: translate 1s 0.8s var(--ease-out);
+}
 
-  @keyframes lpop {
-    40% {
-      scale: 1.16;
-    }
+@keyframes lpop {
+  40% {
+    scale: 1.16;
   }
+}
 
-  @keyframes lnod {
-    50% {
-      translate: 0 6px;
-    }
+@keyframes lnod {
+  50% {
+    translate: 0 6px;
   }
 }
 

@@ -1,11 +1,9 @@
 // ─────────────────────────────────────────────
 // 乗り換え：乗り換える路線の色の電車が入ってきて止まり、出ていくと、乗り換えた先の駅のページになっている
-// 「視差効果を減らす」設定では出さない（main.js が、となりの駅へ行くときと同じように、ふわっと替える）
 // ─────────────────────────────────────────────
 import './transfer.css';
 import { whenDone } from '../shared/doors.js';
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // 1両は横 140vw。窓（幅15）とドア（幅14）の左端。後ろの車両は左右を反対にする
 const CAR = [
@@ -49,7 +47,7 @@ function car(kind, led) {
 // line 路線の名前 / color 路線の色 / dest 行き先（「やまちゃん駅 行」）。画面をおおっている間に swap を呼ぶ
 // 電車を出せないときは false を返す
 export function transferRide({ line, color, dest }, swap) {
-  if (reduce || document.querySelector('.xfer')) return false;
+  if (document.querySelector('.xfer')) return false;
   const box = document.createElement('div');
   box.className = 'xfer';
   box.setAttribute('aria-hidden', 'true');

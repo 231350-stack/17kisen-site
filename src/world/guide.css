@@ -379,24 +379,3 @@ body[data-guide='1'] .coming {
     font-size: 13px;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .guide,
-  .guide__text span,
-  .hud__guide.is-nudge {
-    animation: none;
-  }
-
-  .guide.is-out {
-    transition: none;
-  }
-
-  body[data-guide='1'] .controls__arrow,
-  body[data-guide='2'] .arrive,
-  body[data-guide='3'] .controls__find {
-    outline: 5px solid var(--line);
-    outline-offset: 5px;
-    transition: none;
-    animation: none;
-  }
-}

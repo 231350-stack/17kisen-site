@@ -10,7 +10,6 @@ export const LED = { orange: '#ff9a2e', green: '#6dff6a', red: '#ff5522', off: '
 const ROW = 16; // 1行の高さ（ドット）
 const SPACE = 1; // 字と字の間（ドット）。つまって見えないように、1つあける
 const FONT = "16px 'DotGothic16'";
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scratch = document.createElement('canvas');
 const sx = scratch.getContext('2d', { willReadFrequently: true });
 
@@ -158,7 +157,7 @@ export class Led {
       this.prev = this.cur;
       this.cur = rows.map((r) => strip(r, this.p, this.space));
       if (right.length) this.cur[0].right = strip(right, this.p, this.space);
-      this.enter = reduce ? 'none' : enter;
+      this.enter = enter;
       this.t0 = performance.now();
       this.wake();
     });
@@ -209,7 +208,7 @@ export class Led {
       return true;
     }
     this.cur.forEach((s, i) => {
-      if (s.w <= cols || reduce) return line(s, i, 0);
+      if (s.w <= cols) return line(s, i, 0);
       // 入りきらない行は、少し止まってから左へ流れ続ける
       const gap = Math.round(cols * 0.45);
       const off = Math.floor((Math.max(0, t - 1300) / 1000) * this.speed) % (s.w + gap);
@@ -258,7 +257,7 @@ export function newsBoard(m) {
     .join('');
   const canvases = [...el.querySelectorAll('canvas')];
   let leds = [];
-  let on = reduce; // 点いたあとか（動きを減らす設定では、はじめから点けておく）
+  let on = false; // 点いたあとか
   let ro = null;
   const show = (enter) => leds.forEach((led, i) => led.show(led.text.map((text) => [{ text, color: news[i].color }]), enter));
   function fit() {

@@ -136,19 +136,3 @@ button.figure:not(.is-line).is-done .figure__photo:not(:last-child) {
     stroke-width: 11.5; /* 小さく出るぶん、すこし太く */
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .figure .figure__photo,
-  .figure .figure__in,
-  .figure .figure__man {
-    transition: none;
-  }
-
-  button.figure.is-on .figure__photo:not(:last-child) {
-    transition: none;
-  }
-
-  .figure.is-on :is(.figure__line, .figure__edge) path {
-    animation-delay: 0s;
-  }
-}

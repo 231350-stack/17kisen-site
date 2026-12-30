@@ -364,53 +364,51 @@
 }
 
 /* ── 動き：画面に入ったとき ── */
-@media (prefers-reduced-motion: no-preference) {
-  /* 柱が下から伸びて、看板が左右に開く */
-  .pole__bar {
-    clip-path: inset(100% 0 0 0);
-  }
+/* 柱が下から伸びて、看板が左右に開く */
+.pole__bar {
+  clip-path: inset(100% 0 0 0);
+}
 
-  .is-in .pole__bar {
-    clip-path: inset(0);
-    transition: clip-path 0.55s var(--ease-out);
-  }
+.is-in .pole__bar {
+  clip-path: inset(0);
+  transition: clip-path 0.55s var(--ease-out);
+}
 
-  .pole__mark {
-    scale: 0;
-  }
+.pole__mark {
+  scale: 0;
+}
 
-  .is-in .pole__mark {
-    scale: 1;
-    transition: scale 0.5s var(--ease-spring) 0.4s;
-  }
+.is-in .pole__mark {
+  scale: 1;
+  transition: scale 0.5s var(--ease-spring) 0.4s;
+}
 
-  .pole > :is(.ptalk, .pnote, .pxfer) {
-    --turn: -88deg; /* 柱の右に付く板。左に付く板は逆に回す */
-    transform-origin: -26px 50%;
-  }
+.pole > :is(.ptalk, .pnote, .pxfer) {
+  --turn: -88deg; /* 柱の右に付く板。左に付く板は逆に回す */
+  transform-origin: -26px 50%;
+}
 
-  .pole > .ptalk,
-  .has-board > .pxfer {
-    --turn: 88deg;
-    transform-origin: calc(100% + 26px) 50%;
-  }
+.pole > .ptalk,
+.has-board > .pxfer {
+  --turn: 88deg;
+  transform-origin: calc(100% + 26px) 50%;
+}
 
-  .pole:not(.is-in) > :is(.ptalk, .pnote, .pxfer) {
-    opacity: 0;
-    transform: perspective(1400px) rotateY(var(--turn));
-  }
+.pole:not(.is-in) > :is(.ptalk, .pnote, .pxfer) {
+  opacity: 0;
+  transform: perspective(1400px) rotateY(var(--turn));
+}
 
-  .is-in > :is(.ptalk, .pnote, .pxfer) {
-    opacity: 1;
-    transform: none; /* 開いたあとは、立体の層を残さない（文字がにじまないように） */
-    transition:
-      transform 0.75s cubic-bezier(0.2, 1.2, 0.35, 1) 0.45s,
-      opacity 0.05s 0.45s;
-  }
+.is-in > :is(.ptalk, .pnote, .pxfer) {
+  opacity: 1;
+  transform: none; /* 開いたあとは、立体の層を残さない（文字がにじまないように） */
+  transition:
+    transform 0.75s cubic-bezier(0.2, 1.2, 0.35, 1) 0.45s,
+    opacity 0.05s 0.45s;
+}
 
-  .is-in > :is(.pnote, .pxfer) {
-    transition-delay: 0.6s;
-  }
+.is-in > :is(.pnote, .pxfer) {
+  transition-delay: 0.6s;
 }
 
 /* ── タブレット ── */
@@ -572,7 +570,7 @@
   }
 }
 
-@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 720px) {
   .pole > .ptalk,
   .has-board > .pxfer {
     --turn: -88deg;

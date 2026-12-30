@@ -12,7 +12,6 @@ import { nearest } from '../shared/ticket.js';
 
 const KEY = 'kisen-guide';
 const NEXT = 'kisen-guide-next'; // 案内の途中で降りた人が戻ってきたら、続きから出す
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(hover: none), (pointer: coarse)').matches;
 
 // title は電光表示に出る（9文字まで。それより長いとスマホで流れてしまう）。text は、行を変えてもいい所で分ける
@@ -108,7 +107,7 @@ export function mountGuide(hooks) {
           me.remove();
           box = null;
         },
-        reduce ? 0 : 420,
+        420,
       );
     };
 

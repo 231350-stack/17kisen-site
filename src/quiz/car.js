@@ -9,7 +9,6 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { MEMBERS } from '../data/members.js';
 import { PALETTE, toon, mesh, solid, makeTree, makeHouse } from '../world/build.js';
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ── 走り方と場所の設定 ──
 const RUN = { cruise: 3.2, fast: 14, accel: 18, brake: 13 };
@@ -466,7 +465,7 @@ export function createCar() {
         d.position.z = k * (0.37 + open * 0.68);
         d.position.x = s * (2.55 + Math.min(1, open * 4) * 0.17);
       }
-      const shake = reduce ? 0 : Math.min(1, run.v / RUN.fast);
+      const shake = Math.min(1, run.v / RUN.fast);
       car.position.y = Math.sin(time * 13) * 0.022 * shake;
       car.rotation.z = Math.sin(time * 7.3) * 0.0035 * shake;
       for (const p of everyone) p.update(dt);

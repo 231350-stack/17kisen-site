@@ -655,23 +655,21 @@
 }
 
 /* ── 動き ── */
-@media (prefers-reduced-motion: no-preference) {
 
-  .lticket.is-shut {
-    opacity: 0;
-    rotate: 9deg;
-    translate: 60px 20px;
-  }
+.lticket.is-shut {
+  opacity: 0;
+  rotate: 9deg;
+  translate: 60px 20px;
+}
 
-  .lticket.is-shut.is-in {
-    opacity: 1;
-    rotate: 1.2deg;
-    translate: 0 0;
-    transition:
-      opacity 0.2s 0.15s,
-      rotate 0.7s var(--ease-spring) 0.15s,
-      translate 0.7s var(--ease-spring) 0.15s;
-  }
+.lticket.is-shut.is-in {
+  opacity: 1;
+  rotate: 1.2deg;
+  translate: 0 0;
+  transition:
+    opacity 0.2s 0.15s,
+    rotate 0.7s var(--ease-spring) 0.15s,
+    translate 0.7s var(--ease-spring) 0.15s;
 }
 
 /* ── タブレット ── */

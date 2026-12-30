@@ -8,7 +8,6 @@ import { MEMBERS, stationName } from '../data/members.js';
 import { textShown } from './fonts.js';
 
 const NEAREST = 'kisen-nearest'; // 診断で分かった最寄駅の番号
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function nearest() {
   try {
@@ -36,7 +35,7 @@ export function mountTicket(el) {
   let shown = null; // いま出している中身
 
   function roll() {
-    if (calm || mine || spin || !seen || document.hidden || document.body.matches('.is-kaeri') || getComputedStyle(el).visibility === 'hidden') return;
+    if (mine || spin || !seen || document.hidden || document.body.matches('.is-kaeri') || getComputedStyle(el).visibility === 'hidden') return;
     spin = $('.ticket__win span').animate([{ transform: 'none' }, { transform: `translateY(-${100 * (MEMBERS.length + 1)}%)` }], { duration: 1500, easing: 'cubic-bezier(0.3, 0.2, 0.4, 1)' });
     spin.onfinish = spin.oncancel = () => (spin = null);
   }

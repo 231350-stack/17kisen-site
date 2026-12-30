@@ -13,7 +13,6 @@ export function mountBackdrop(page) {
   // 絵は1画面ぶん。指で送る画面では、ページのはじめと終わりに1枚ずつ置いて、ページと一緒に動かす（backdrop.css）
   bg.innerHTML = '<div><i></i><i></i><i></i><i></i></div>'.repeat(TOUCH ? 2 : 1);
   document.body.prepend(bg);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   roll(bg, page);
   if (!TOUCH) follow(bg);
 }

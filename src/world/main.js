@@ -19,7 +19,6 @@ import { BALLOON_TEXT, createBalloon } from './balloon.js';
 import { createInkRenderer } from './post.js';
 
 const $ = (id) => document.getElementById(id);
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ── 走り方の設定（ここをいじると走りの手ざわりが変わる） ──
 // 操作は「前の駅」「次の駅」「最寄駅診断」だけ。押すと目的の駅まで自動で走って止まる
@@ -171,7 +170,7 @@ async function start() {
   function leave(m) {
     const a = $('arrive');
     const go = () => shutDoors(m.color, `./station.html#${m.no}`);
-    if (a.hidden || reduceMotion) return go();
+    if (a.hidden) return go();
     a.classList.remove('is-blinking');
     void a.offsetWidth;
     a.classList.add('is-blinking');
@@ -281,7 +280,7 @@ async function start() {
       const t = curve.getTangentAt(u);
       car.position.copy(p);
       // 走っているときだけ、ほんの少し揺れる
-      const sway = reduceMotion ? 0 : Math.min(Math.abs(state.v) / DRIVE.maxSpeed, 1);
+      const sway = Math.min(Math.abs(state.v) / DRIVE.maxSpeed, 1);
       car.position.y = Math.sin(time * 14 + i * 1.7) * 0.025 * sway;
       car.lookAt(tmp.copy(p).add(t));
       car.rotateZ(Math.sin(time * 9 + i) * 0.012 * sway);
@@ -343,7 +342,7 @@ async function start() {
       look = new THREE.Vector3(0, -2, 0);
     } else if (state.map) {
       // 案内の1枚目：案内表示の下に、島全体が入る高さから見下ろす
-      const a = (reduceMotion ? 0 : time * 0.06) + 0.6;
+      const a = time * 0.06 + 0.6;
       const tilt = 0.92; // 見下ろす角度（ラジアン）
       const tan = Math.tan((camera.fov * Math.PI) / 360);
       const free = 1 - (state.map + 24) / innerHeight; // 島に使える高さの割合
@@ -487,7 +486,7 @@ async function start() {
   const ink = createInkRenderer(renderer, scene, camera);
   const town = mountPeople({ scene, curve, stations, clickables, ink });
   // 診断のアドバルーン。診断のあとは、最寄駅につながっている
-  const balloon = createBalloon({ scene, renderer, cars, clickables, calm: reduceMotion, onTap: (st) => (st ? goTo(st, 0, true) : kaeri.open()) });
+  const balloon = createBalloon({ scene, renderer, cars, clickables, onTap: (st) => (st ? goTo(st, 0, true) : kaeri.open()) });
   showNearest();
   function resize() {
     const w = innerWidth;
@@ -538,7 +537,7 @@ async function start() {
     placeTrain(time);
     updateCamera(time, dt);
     world.mark.lookAt(camera.position.x, world.mark.position.y, camera.position.z);
-    if (!reduceMotion) world.clouds.rotation.y = time * 0.01;
+    world.clouds.rotation.y = time * 0.01;
     bounce(time);
     town.tick(dt, time, { train: cars[1].position, camera: camera.position, at: state.at, to: state.route?.target ?? null, riding: state.riding, tall: camera.aspect < 0.8 });
     balloon.tick(dt, time, camera);
