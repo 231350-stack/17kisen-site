@@ -30,7 +30,7 @@ GMOペパボ 17期（新卒12人）の社内向け紹介サイト。テーマは
   - `main.js` 駅の切り替え・スタンプ・電車に戻る・いちばん下の12駅／`map.js` 上の路線図（入口）／`line.js` 路線の本文と、電車の走らせ方／`track.js` 線の形と電車／`trip.js` 旅のVlogなどの写真と支線／`pole.js` 終点のポール／`board.js` 伝言板／`figure.js` 切り抜いた写真と線画／`transfer.js` 乗り換えの電車／`backdrop.js` 背景の路線／`parts.js` 動きの部品
   - `chara.js` キャラクターの動かし方／`scenes.js` どこに出て、何をするか。絵は `public/chara/`（やまちゃんが作った立体を、1コマずつ書き出したもの）。同じ人は1つの画面に1人だけ。まだキャラクターのいない人のページには出ない
   - キャラクターを足すとき：駅のページは、`public/chara/` に絵を置いて `chara.js` の `SHEETS` に書く。町は、`src/data/chara/◯◯.json` を置いて `chara3d.js` の `RIGS` に骨組みを書く。どちらも members.js の `chara` にその名前を入れると出る
-  - 伝言板と、来た人の数は、まだ試し。`npm run dev` のときだけ出て、公開用には入らない（`src/shared/notes.js` の `on`。書いた物はそのブラウザにだけ残る）。公開用の形で試しに見せるときは `VITE_TRIAL=1 npm run build`
+  - 伝言板と、来た人の数は、Google スプレッドシートにためる。つなぐのは `server/Code.gs`（Apps Script。用意と直し方は README）と `src/shared/notes.js`（`API` にその URL）。`npm run dev` と `VITE_TRIAL=1 npm run build` は「試し」で、書いた物はそのブラウザにだけ残る（本物には書き込まない）。確かめるときに別の置き場所へつなぐなら `VITE_BOARD_URL=…`
   - 背景はテーマカラーのベタ＋大きな1本の路線。乗り換え線の色は members.js の `TRANSFERS`
 - `src/data/members.js` … **12人のデータはここだけ**。3D・メンバーページ・診断に反映される。項目の説明はファイルの頭
 - `src/data/quiz.js` … 最寄駅診断の質問。各メンバーの答えは members.js の `answers`（12問の順に a か b。いまは仮）。1回の診断で使うのは8問で、選び方は `src/quiz/ride.js`

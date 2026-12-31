@@ -3,7 +3,7 @@
 //   伝言は新しい順に3つだけ見せ（スマホでは、乗り換えまでが長くならないように1つ）、前のものは「前の○件を見る」で足していく
 //   「みんなの伝言」の行を押すと、全部しまえる
 //   上に、この路線の何人目のお客さまかを出す。17の付く番号と、100人ごとに、記念乗車券が出る
-//   書かれたことと人数の置き場所は shared/notes.js（いまは試し）
+//   書かれたことと人数の置き場所は shared/notes.js
 // ─────────────────────────────────────────────
 import './board.css';
 import { el, flips } from './parts.js';
@@ -38,14 +38,14 @@ export function board(m) {
     'pnote',
     `<header><h2>${icon('話')}伝言板${notes.MARK ? `<b class="sample">${esc(notes.MARK)}</b>` : ''}</h2><p class="pnote__count"></p></header>
      <form data-swipe>
-       <textarea rows="2" maxlength="100" aria-label="ひとこと（100字まで）" placeholder="ひとこと（100字まで）"></textarea>
+       <textarea rows="2" maxlength="100" aria-label="ひとこと（100字まで）" placeholder="ひとこと（100字まで・みんなに見えます）"></textarea>
        <div><input type="text" maxlength="12" autocomplete="off" aria-label="お名前（任意）" placeholder="お名前（任意）" /><button type="submit">${icon('鉛筆')}書く</button></div>
      </form>
+     <p class="pnote__say phrase" role="status"></p>
      <div class="pnote__list" hidden>
        <button type="button" class="pnote__fold" aria-expanded="true"><span>みんなの伝言</span><span><b>0</b>件</span><svg viewBox="0 0 26 16" aria-hidden="true"><path d="M3 13L13 3l10 10" /></svg></button>
        <div class="pnote__rows"><ol></ol><button type="button" class="pnote__more"></button></div>
-     </div>
-     <p class="visually-hidden" role="status"></p>`,
+     </div>`,
   );
   const $ = (q) => root.querySelector(q);
   const form = $('form');
@@ -55,6 +55,12 @@ export function board(m) {
   const rows = $('.pnote__rows');
   const list = $('ol');
   const more = $('.pnote__more');
+  // 知らせ。うまくいったときは、板を見れば分かるので、読み上げだけにする
+  const say = (t, quiet) => {
+    const p = $('.pnote__say');
+    p.classList.toggle('visually-hidden', !!quiet);
+    p.innerHTML = phrase(t);
+  };
 
   // ── 書く ──
   const grow = () => {
@@ -66,13 +72,31 @@ export function board(m) {
     e.preventDefault();
     const value = text.value.trim();
     if (!value) return text.focus();
-    const note = await notes.add(m.no, { text: value, name: name.value.trim() });
-    list.prepend(row(note, 'is-new'));
+    if ('busy' in form.dataset) return;
+    const who = name.value.trim();
+    // 届くのを待たずに、先に板へ出す。届かなかったら、板から外して、書いたものを入力欄に戻す
+    const mine = row({ text: value, name: who, date: today() }, 'is-new is-sending');
+    mine.addEventListener('animationend', () => mine.classList.remove('is-new'), { once: true }); // 隠れて、また出たときに、もう一度動かないように
+    list.prepend(mine);
     draw();
     if (rows.hidden) open(true);
-    $('[role="status"]').textContent = '伝言板に書きました';
     text.value = '';
     grow();
+    say('');
+    form.dataset.busy = '';
+    try {
+      await ready; // 前の伝言を読み終わってから送る（いま書いたものが、2つ並ばないように）
+      await notes.add(m.no, { text: value, name: who });
+      say('伝言板に書きました', true);
+    } catch (err) {
+      mine.remove();
+      draw();
+      text.value ||= value;
+      grow();
+      say(err.why === 'busy' ? '書き込みが集中しています。10分ほどしてから、もう一度お願いします。' : '届きませんでした。もう一度「書く」を押してください。');
+    }
+    mine.classList.remove('is-sending');
+    delete form.dataset.busy;
   });
 
   // ── 読む ──
@@ -113,13 +137,16 @@ export function board(m) {
   }
   fold.addEventListener('click', () => open(fold.getAttribute('aria-expanded') !== 'true'));
 
-  notes.list(m.no).then((saved) => {
-    list.append(...saved.map((n) => row(n)), ...(notes.MARK ? SAMPLES : []).map((n) => row(n, 'is-sample')));
-    draw();
-  });
+  const ready = notes
+    .list(m.no)
+    .then((saved) => {
+      list.append(...saved.map((n) => row(n)), ...(notes.MARK ? SAMPLES : []).map((n) => row(n, 'is-sample')));
+      draw();
+    })
+    .catch(() => say('前の伝言を読み込めませんでした。'));
 
   // ── 何人目のお客さまか ──
-  notes.visit().then((n) => {
+  const greet = (n) => {
     $('.pnote__count').innerHTML = `<span>あなたは、${esc(LINE.name)}の</span><span>${flips(n)}人目のお客さまです</span>`;
     if (!lucky(n)) return;
     form.before(
@@ -134,6 +161,7 @@ export function board(m) {
          <p class="soft">${soft(`${n % 100 ? `${LINE.code}の付く番号、` : 'ちょうどの番号、'}おめでとうございます！`)}</p>`,
       ),
     );
-  });
+  };
+  notes.visit().then(greet, () => {}); // 数えられなかったときは、出さない
   return root;
 }

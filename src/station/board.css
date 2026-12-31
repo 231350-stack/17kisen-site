@@ -311,6 +311,30 @@
   display: none;
 }
 
+/* 届くまでは、薄く出しておく */
+.pnote li {
+  transition: opacity 0.3s;
+}
+
+.pnote .is-sending {
+  opacity: 0.55;
+}
+
+.pnote form[data-busy] button {
+  opacity: 0.6;
+}
+
+.pnote .pnote__say {
+  margin-top: 12px;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.pnote__say:empty {
+  display: none;
+}
+
 /* 書いた言葉は、左から順に現れる */
 .pnote .is-new p {
   animation: pnote-chalk 0.9s linear both;
